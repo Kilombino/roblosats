@@ -137,7 +137,9 @@ export const TxLine = ({ label, txid }: { label: string; txid: string }): React.
           target='_blank'
           rel='noreferrer'
         >
-          {t('View on mempool.kilombino.com')}
+          {hostExplorer()
+            ? t('View on {{host}}', { host: new URL(String(hostExplorer())).host })
+            : t('View on mempool.kilombino.com')}
         </Button>
       </Grid>
     </Grid>
