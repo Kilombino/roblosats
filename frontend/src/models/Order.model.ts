@@ -445,8 +445,7 @@ class Order {
 
     const coordinator = federation.getCoordinator(this.shortAlias);
     if (!coordinator || !coordinator.url) return this;
-    // Roblosats: the robot of this order's coordinator, not whatever robot comes first.
-    const authHeaders = (slot.getRobot(this.shortAlias) ?? slot.getRobot())?.getAuthHeaders();
+    const authHeaders = slot.ensureRobot(federation, this.shortAlias)?.getAuthHeaders();
     if (!authHeaders) return this;
     const data = await apiClient
       .get(coordinator.url, `/api/order/?order_id=${this.id}`, authHeaders)
