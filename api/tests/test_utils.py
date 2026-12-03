@@ -434,6 +434,51 @@ class TestUtils(TestCase):
         self.assertFalse(valid)
         self.assertIsNone(message)
 
+    def test_verify_signed_message_non_ascii(self):
+        # Clients sign the UTF-8 bytes of the text (dispute statements in Spanish,
+        # Catalan, emoji...). Sign with the fixture robot's real key and check that
+        # the signature verifies and the text comes back unchanged.
+        import gnupg
+
+        pub_key = _read_robot_key("pub_key")
+        enc_priv_key = _read_robot_key("enc_priv_key")
+        passphrase = _read_robot_key("token").strip()
+
+        home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, home, ignore_errors=True)
+        signer = gnupg.GPG(gnupghome=home)
+        signer.encoding = "utf-8"
+        fingerprint = signer.import_keys(enc_priv_key).fingerprints[0]
+
+        statements = [
+            "El vendedor no contestó y pagué por Bizum: año, acción, pingüino.",
+            "L'àvia va pagar però el comprador diu que no ha rebut res.",
+            "Pagado 🤖⚡️ — recibo adjunto ✅ «gracias»",
+            "Plain ASCII statement still works.",
+        ]
+        for text in statements:
+            with self.subTest(text=text):
+                signed = str(
+                    signer.sign(
+                        text,
+                        keyid=fingerprint,
+                        passphrase=passphrase,
+                        clearsign=True,
+                        extra_args=["--digest-algo", "SHA512"],
+                    )
+                )
+                self.assertIn("BEGIN PGP SIGNATURE", signed)
+                valid, message = verify_signed_message(pub_key, signed)
+                self.assertTrue(valid)
+                self.assertEqual(message, text)
+
+                # A tampered statement must still be refused (trailing spaces are
+                # not hashed in cleartext signatures, so change a character).
+                tampered = signed.replace(text, "X" + text[1:])
+                valid, message = verify_signed_message(pub_key, tampered)
+                self.assertFalse(valid)
+                self.assertIsNone(message)
+
     def test_base91_to_hex(self):
         base91_str = "base91_string"
         with patch("api.utils.decode") as mock_decode:
