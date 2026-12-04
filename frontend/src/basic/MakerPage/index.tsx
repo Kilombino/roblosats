@@ -84,6 +84,9 @@ const MakerPage = (): React.JSX.Element => {
     }
   };
 
+  // Roblosats: the order form was a fixed 17.25em column; wider on desktop (up to 30em) and the
+  // whole screen on phones, never narrower than before (4 Dec 2026).
+  const formWidth = Math.max(17.25, Math.min(30, (windowSize?.width ?? 20) * 0.9 - 1.2));
   const tableMaxWidth = mobileView ? windowSize.width * 0.8 : Math.min(windowSize.width, 60);
   const tableMaxHeight = Math.min(matches.length * 3.25 + 3, windowSize.height * 0.68);
 
@@ -134,7 +137,7 @@ const MakerPage = (): React.JSX.Element => {
           elevation={12}
           style={{
             padding: '0.6em',
-            width: '17.25em',
+            width: `${formWidth}em`,
             maxHeight: `${maxHeight}em`,
             overflow: 'auto',
           }}
