@@ -148,7 +148,15 @@ const OrderPageContent = (): React.JSX.Element => {
   // box may overflow it (the funding screen of #38 scrolled sideways)
   const onchainSteps = hasOnchainSteps(currentOrder);
   const doubleView = windowSize.width > doublePageWidth;
-  const tradeW = tradeBoxWidthEm(onchainSteps, windowSize.width, doubleView);
+  // Roblosats (4 Dec 2026): the order and trade boxes were fixed 21em columns; they grow with the
+  // window up to 30em each (two side by side when they fit), never narrower than before.
+  const paneW = doubleView
+    ? Math.max(21, Math.min(30, Math.floor((windowSize.width - 4) / 2)))
+    : Math.max(21, Math.min(30, Math.floor(windowSize.width * 0.95 - 1)));
+  const tradeW = Math.max(tradeBoxWidthEm(onchainSteps, windowSize.width, doubleView), paneW);
+  const detailsW = doubleView
+    ? Math.max(21, Math.min(paneW, Math.floor(windowSize.width - 4 - tradeW)))
+    : paneW;
 
   const steps = [t('Publish'), t('Take'), t('Setup'), t('Trade'), t('Finish')];
 
@@ -178,11 +186,11 @@ const OrderPageContent = (): React.JSX.Element => {
             {t(currentOrder.bad_request)}
           </Typography>
           {currentOrder?.bad_request?.includes('password') && (
-            <Grid size={6} style={{ width: '21em' }}>
+            <Grid size={6} style={{ width: `${detailsW}em` }}>
               <Paper
                 elevation={12}
                 style={{
-                  width: '21em',
+                  width: `${detailsW}em`,
                   maxHeight: `${maxHeight}em`,
                   overflow: 'auto',
                 }}
@@ -197,7 +205,7 @@ const OrderPageContent = (): React.JSX.Element => {
         // 0.9.8: lost the race for this order: only our bond, to take it back
         <Paper
           elevation={12}
-          style={{ width: '21em', maxHeight: `${maxHeight}em`, overflow: 'auto' }}
+          style={{ width: `${detailsW}em`, maxHeight: `${maxHeight}em`, overflow: 'auto' }}
           sx={tradeBoxNoOverflowSx}
         >
           {tradeBoxSpace}
@@ -214,10 +222,10 @@ const OrderPageContent = (): React.JSX.Element => {
               direction='row'
 
               spacing={2}
-              style={{ width: `${22 + tradeW}em` }}
+              style={{ width: `${detailsW + 1 + tradeW}em` }}
               sx={{ alignItems: 'flex-start', justifyContent: 'center' }}
             >
-              <Grid size={12} style={{ width: `${21 + tradeW}em` }}>
+              <Grid size={12} style={{ width: `${detailsW + tradeW}em` }}>
                 <Stepper activeStep={orderStep}>
                   {steps.map((label) => (
                     <Step key={label}>
@@ -226,11 +234,11 @@ const OrderPageContent = (): React.JSX.Element => {
                   ))}
                 </Stepper>
               </Grid>
-              <Grid size={6} style={{ width: '21em' }}>
+              <Grid size={6} style={{ width: `${detailsW}em` }}>
                 <Paper
                   elevation={12}
                   style={{
-                    width: '21em',
+                    width: `${detailsW}em`,
                     maxHeight: `${maxHeight}em`,
                     overflow: 'auto',
                   }}
@@ -285,7 +293,7 @@ const OrderPageContent = (): React.JSX.Element => {
           <Paper
             elevation={12}
             style={{
-              width: '21em',
+              width: `${detailsW}em`,
               maxHeight: `${maxHeight}em`,
               overflow: 'auto',
             }}
