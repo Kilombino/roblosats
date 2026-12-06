@@ -26,9 +26,15 @@ export const HostPayOnchain = ({
   feeHint?: number;
 }): React.JSX.Element | null => {
   const { t } = useTranslation();
-  const [busy, setBusy] = useState(false);
-  const [txid, setTxid] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Kept per payment (address and amount): the bond's box and the deposit's can be the same
+  // component to React, and the bond's "sent" must not show on the deposit (nor block its button).
+  const target = `${address}:${sats}`;
+  const [busyFor, setBusyFor] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ target: string; txid: string } | null>(null);
+  const [failed, setFailed] = useState<{ target: string; error: string } | null>(null);
+  const busy = busyFor === target;
+  const txid = sent?.target === target ? sent.txid : null;
+  const error = failed?.target === target ? failed.error : null;
   if (!hostOffers('walletPay') || !address || !(sats > 0)) return null;
   return (
     <Grid sx={{ width: '100%', textAlign: 'center' }}>
@@ -43,15 +49,18 @@ export const HostPayOnchain = ({
           disabled={busy}
           startIcon={<AccountBalanceWallet />}
           onClick={() => {
-            setBusy(true);
-            setError(null);
+            const asked = target;
+            setBusyFor(asked);
+            setFailed(null);
             walletPay(address, sats, orderRef, feeHint ?? 0)
-              .then(setTxid)
+              .then((id) => {
+                setSent({ target: asked, txid: id });
+              })
               .catch((e) => {
-                if (!cancelled(e)) setError(String(e));
+                if (!cancelled(e)) setFailed({ target: asked, error: String(e) });
               })
               .finally(() => {
-                setBusy(false);
+                setBusyFor((b) => (b === asked ? null : b));
               });
           }}
         >
@@ -72,9 +81,16 @@ export const HostPayInvoice = ({
   orderRef: string;
 }): React.JSX.Element | null => {
   const { t } = useTranslation();
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Kept per invoice: the bond's prompt and the escrow's are the same component to React, so a
+  // plain "done" flag set by the bond showed "Locked from Kilowallet" on the seller's escrow (not
+  // locked at all) and hid its button. Whether the escrow is locked comes from the coordinator
+  // (the order moves on), whichever wallet paid it; this only remembers what this button did.
+  const [busyFor, setBusyFor] = useState<string | null>(null);
+  const [lockedFor, setLockedFor] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ invoice: string; error: string } | null>(null);
+  const busy = busyFor === invoice;
+  const done = lockedFor === invoice;
+  const error = failed?.invoice === invoice ? failed.error : null;
   if (!hostOffers('walletPayInvoice') || !invoice) return null;
   return (
     <Grid sx={{ width: '100%', textAlign: 'center' }}>
@@ -89,22 +105,28 @@ export const HostPayInvoice = ({
           disabled={busy}
           startIcon={<AccountBalanceWallet />}
           onClick={() => {
-            setBusy(true);
-            setError(null);
-            walletPayInvoice(invoice, orderRef)
+            const asked = invoice;
+            setBusyFor(asked);
+            setFailed(null);
+            walletPayInvoice(asked, orderRef)
               .then(() => {
-                setDone(true);
+                setLockedFor(asked);
               })
               .catch((e) => {
-                if (!cancelled(e)) setError(String(e));
+                if (!cancelled(e)) setFailed({ invoice: asked, error: String(e) });
               })
               .finally(() => {
-                setBusy(false);
+                setBusyFor((b) => (b === asked ? null : b));
               });
           }}
         >
           {t('Pay with Kilowallet (Lightning)')}
         </Button>
+      )}
+      {done ? null : (
+        <Typography variant='caption' color='text.secondary' component='div'>
+          {t('Or lock it from another Lightning wallet: scan the QR or copy the invoice.')}
+        </Typography>
       )}
       {error ? <Alert severity='error'>{error}</Alert> : null}
     </Grid>
