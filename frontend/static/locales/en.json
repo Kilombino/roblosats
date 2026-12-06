@@ -1315,5 +1315,8 @@
   "(routing budget {{sats}} Sats)": "(routing budget {{sats}} Sats)",
   "Unknown": "Unknown",
   "Get the Android app on Zapstore": "Get the Android app on Zapstore",
-  "Also on": "Also on"
+  "Also on": "Also on",
+  "This coordinator takes ranges between {{min}} and {{max}}.": "This coordinator takes ranges between {{min}} and {{max}}.",
+  "The maximum must be larger than the minimum.": "The maximum must be larger than the minimum.",
+  "The maximum must be between {{low}} and {{high}} times the minimum.": "The maximum must be between {{low}} and {{high}} times the minimum."
 }

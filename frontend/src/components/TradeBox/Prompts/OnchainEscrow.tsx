@@ -15,7 +15,7 @@ import QRCode from 'react-qr-code';
 
 import { type Order } from '../../../models';
 import { systemClient } from '../../../services/System';
-import { explorerTxUrl } from '../../FinalSummary/bondState';
+import { explorerTxUrl, hostExplorer } from '../../FinalSummary/bondState';
 import { pn } from '../../../utils';
 import {
   myExtraInEscrow,

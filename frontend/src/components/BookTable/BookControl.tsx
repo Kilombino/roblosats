@@ -10,6 +10,7 @@ import {
   Tooltip,
 } from '@mui/material';
 import Refresh from '@mui/icons-material/Refresh';
+import ManageSearch from '@mui/icons-material/ManageSearch';
 import currencyDict from '../../utils/currencies';
 import { useTheme } from '@mui/material';
 import { AutocompletePayments } from '../MakerForm';
@@ -27,6 +28,8 @@ interface BookControlProps {
   width: number;
   paymentMethod: string[];
   setPaymentMethods: (state: string[]) => void;
+  // Wide layout only (table + chart + map, where the Search tab is not shown): open "Go to order".
+  onSearch?: () => void;
 }
 
 interface MenuItemWithProps {
@@ -37,6 +40,7 @@ const BookControl = ({
   width,
   paymentMethod,
   setPaymentMethods,
+  onSearch,
 }: BookControlProps): React.JSX.Element => {
   const { fav, setFav } = useContext<UseAppStoreType>(AppContext);
   const { federation } = useContext<UseFederationStoreType>(FederationContext);
@@ -433,6 +437,13 @@ const BookControl = ({
             <Refresh />
           </IconButton>
         </Tooltip>
+        {onSearch && (
+          <Tooltip title={t('Search')} enterTouchDelay={0}>
+            <IconButton aria-label='search order' onClick={onSearch}>
+              <ManageSearch />
+            </IconButton>
+          </Tooltip>
+        )}
       </div>
     </Box>
   );

@@ -12,6 +12,7 @@ import {
 import {
   Box,
   CircularProgress,
+  Typography,
   Grid,
   IconButton,
   MenuItem,
@@ -102,6 +103,9 @@ const DepthChart: React.FC<DepthChartProps> = ({
         return order;
       });
       setEnrichedOrders(enriched.filter((o): o is PublicOrder => o != null));
+    } else {
+      // The book emptied (or never had an order): no stale chart.
+      setEnrichedOrders([]);
     }
   }, [federationUpdatedAt, currencyCode, coordinatorFilter]);
 
@@ -328,7 +332,20 @@ const DepthChart: React.FC<DepthChartProps> = ({
           justifyContent: 'center',
         }}
       >
-        {center === undefined || enrichedOrders.length < 1 ? (
+        {enrichedOrders.length < 1 && !federation.loading ? (
+          // The book has loaded and is empty: say so instead of spinning forever.
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              paddingTop: fillContainer ? '20%' : `${height / 2}em`,
+            }}
+          >
+            <Typography align='center' variant='h6' color='text.secondary'>
+              {t('No orders found')}
+            </Typography>
+          </div>
+        ) : center === undefined || enrichedOrders.length < 1 ? (
           <div
             style={{
               display: 'flex',
