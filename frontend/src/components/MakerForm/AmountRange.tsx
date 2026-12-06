@@ -132,6 +132,42 @@ const AmountRange: React.FC<AmountRangeProps> = ({
     setHasRangeError(minAmountError || maxAmountError);
   }, [minAmountError, maxAmountError]);
 
+  // Why a field is red, in words (Kilombino: the red fields alone did not say what was wrong).
+  const rangeHelp = useMemo((): string[] => {
+    if (!(minAmountError || maxAmountError) || maker.minAmount === null || maker.maxAmount === null)
+      return [];
+    const fmt = (x: number): string =>
+      pn(whole ? Math.round(x) : parseFloat(Number(x).toPrecision(3))) + ' ' + currencyCode;
+    const msgs: string[] = [];
+    if (maker.minAmount < amountLimits[0] * 0.99 || maker.maxAmount > amountLimits[1] * 1.01)
+      msgs.push(
+        t('This coordinator takes ranges between {{min}} and {{max}}.', {
+          min: fmt(amountLimits[0]),
+          max: fmt(amountLimits[1]),
+        }),
+      );
+    if (maker.maxAmount < maker.minAmount)
+      msgs.push(t('The maximum must be larger than the minimum.'));
+    else if (
+      maker.minAmount < maker.maxAmount / (maxRangeAmountMultiple + 0.15) ||
+      maker.minAmount * (minRangeAmountMultiple - 0.1) > maker.maxAmount
+    )
+      msgs.push(
+        t('The maximum must be between {{low}} and {{high}} times the minimum.', {
+          low: minRangeAmountMultiple,
+          high: maxRangeAmountMultiple,
+        }),
+      );
+    return msgs;
+  }, [
+    minAmountError,
+    maxAmountError,
+    maker.minAmount,
+    maker.maxAmount,
+    amountLimits,
+    currencyCode,
+  ]);
+
   return (
     <Grid size={12}>
       <Box
@@ -287,6 +323,15 @@ const AmountRange: React.FC<AmountRangeProps> = ({
               onChange={handleRangeAmountChange}
             />
           </Grid>
+          {rangeHelp.length > 0 ? (
+            <Grid size={12}>
+              {rangeHelp.map((m) => (
+                <Typography key={m} variant='caption' color='error' component='div' align='center'>
+                  {m}
+                </Typography>
+              ))}
+            </Grid>
+          ) : null}
         </Grid>
       </Box>
     </Grid>

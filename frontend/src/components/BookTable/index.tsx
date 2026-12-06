@@ -83,6 +83,7 @@ interface BookTableProps {
   showNoResults?: boolean;
   fillContainer?: boolean;
   onOrderClicked?: (id: number, shortAlias: string) => void;
+  onSearch?: () => void;
 }
 
 interface ColumnSpecEntry {
@@ -111,6 +112,7 @@ const BookTable = ({
   showNoResults = true,
   fillContainer = false,
   onOrderClicked = () => null,
+  onSearch,
 }: BookTableProps): React.JSX.Element => {
   const { fav, settings, slotUpdatedAt } = useContext<UseAppStoreType>(AppContext);
   const { federation } = useContext<UseFederationStoreType>(FederationContext);
@@ -1224,6 +1226,7 @@ const BookTable = ({
             width={width}
             paymentMethod={paymentMethods}
             setPaymentMethods={setPaymentMethods}
+            onSearch={onSearch}
           />
         )}
         <ClickThroughDataGrid
@@ -1265,6 +1268,7 @@ const BookTable = ({
               width={width}
               paymentMethod={paymentMethods}
               setPaymentMethods={setPaymentMethods}
+              onSearch={onSearch}
             />
           )}
           <ClickThroughDataGrid

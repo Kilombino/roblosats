@@ -584,7 +584,7 @@
   "Inactive order": "Ordre inactiva",
   "Invoice for {{amountSats}} Sats": "Factura per {{amountSats}} Sats",
   "No active orders": "No hi ha ordres actives",
-  "No orders found": "No orders found",
+  "No orders found": "No hi ha ordres",
   "One active order #{{orderID}}": "Anar a ordre activa #{{orderID}}",
   "Receive notifications via HTTP POST to your own .onion server.": "Receive notifications via HTTP POST to your own .onion server.",
   "Submit": "Enviar",
@@ -1329,5 +1329,8 @@
   "(routing budget {{sats}} Sats)": "(pressupost d'enrutament {{sats}} Sats)",
   "Unknown": "Desconegut",
   "Get the Android app on Zapstore": "Aconsegueix l'app d'Android a Zapstore",
-  "Also on": "També a"
+  "Also on": "També a",
+  "This coordinator takes ranges between {{min}} and {{max}}.": "Aquest coordinador accepta rangs entre {{min}} i {{max}}.",
+  "The maximum must be larger than the minimum.": "El màxim ha de ser més gran que el mínim.",
+  "The maximum must be between {{low}} and {{high}} times the minimum.": "El màxim ha d’estar entre {{low}} i {{high}} vegades el mínim."
 }

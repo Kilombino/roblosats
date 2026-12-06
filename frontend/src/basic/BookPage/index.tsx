@@ -134,6 +134,9 @@ const BookPage = (): React.JSX.Element => {
                 fullHeight={windowSize.height} // EM units
                 defaultFullscreen={false}
                 onOrderClicked={onOrderClicked}
+                onSearch={() => {
+                  setGoToOrder(true);
+                }}
               />
             </Grid>
             <Grid>
