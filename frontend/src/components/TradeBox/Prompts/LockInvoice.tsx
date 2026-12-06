@@ -131,6 +131,7 @@ export const LockInvoicePrompt = ({
       {/* Kilowallet's ROBLO tab: lock it with its Lightning node */}
       <Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
         <HostPayInvoice
+          key={`${concept}:${invoice ?? ''}`}
           invoice={invoice ?? ''}
           orderRef={`${String(order.shortAlias)}/${order.id}`}
         />
