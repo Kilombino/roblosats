@@ -35,6 +35,9 @@ const GoToOrder = ({ open, onClose }: Props): React.JSX.Element => {
         const coordinator = match[2];
         const orderId = match[3];
         navigateToPage(`order/${coordinator}/${orderId}`, navigate);
+        // Opened from the top or bottom bar, which stay on screen after navigating.
+        setError(false);
+        onClose();
       } else {
         setError(true);
       }
