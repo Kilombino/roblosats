@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs, Tab, Paper } from '@mui/material';
 import MoreTooltip from './MoreTooltip';
@@ -10,7 +10,9 @@ import {
   AddBox,
   Assignment,
   MoreHoriz,
+  ManageSearch,
 } from '@mui/icons-material';
+import GoToOrder from '../../../components/Dialogs/GoToOrder';
 import RobotAvatar from '../../../components/RobotAvatar';
 import {
   AppContext,
@@ -35,6 +37,7 @@ const DesktopBar = ({ changePage }: DesktopBarProps): React.JSX.Element => {
   const tabSx = { position: 'relative', bottom: '1em', minWidth: '2em' };
 
   const slot = garage.getSlot();
+  const [showGoToOrder, setShowGoToOrder] = useState<boolean>(false);
 
   const onChange = function (_event: React.SyntheticEvent, newPage: Page): void {
     changePage(newPage);
@@ -96,6 +99,17 @@ const DesktopBar = ({ changePage }: DesktopBarProps): React.JSX.Element => {
         />
         <Tab
           sx={tabSx}
+          label={t('Search')}
+          value='none'
+          aria-label='search order'
+          onClick={() => {
+            setShowGoToOrder(true);
+          }}
+          icon={<ManageSearch />}
+          iconPosition='start'
+        />
+        <Tab
+          sx={tabSx}
           label={t('Create')}
           value='create'
           disabled={isLegacyMode}
@@ -135,6 +149,12 @@ const DesktopBar = ({ changePage }: DesktopBarProps): React.JSX.Element => {
           iconPosition='start'
         />
       </Tabs>
+      <GoToOrder
+        open={showGoToOrder}
+        onClose={() => {
+          setShowGoToOrder(false);
+        }}
+      />
     </Paper>
   );
 };
