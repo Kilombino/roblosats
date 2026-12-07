@@ -48,7 +48,9 @@ const UnsafeAlert = (): React.JSX.Element => {
   // Show unsafe alert
   else if (unsafeClient) {
     return (
-      <Paper elevation={6} className='unsafeAlert'>
+      // Below the top bar (menu, search, notifications), so the search stays on screen
+      // while the warning is shown.
+      <Paper elevation={6} className='unsafeAlert' sx={{ top: '3em' }}>
         <Alert
           severity='warning'
           sx={{ maxHeight: windowSize?.width > 57 ? '7em' : '8em' }}
