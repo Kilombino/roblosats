@@ -21,7 +21,20 @@ const TopBar = (): React.JSX.Element => {
   const mobileView = windowSize?.width < 50;
 
   return (
-    <Grid container direction='row' spacing={1} sx={{ justifyContent: 'space-between' }}>
+    <Grid
+      container
+      direction='row'
+      spacing={1}
+      sx={{
+        justifyContent: 'space-between',
+        // Above the page when it is taller than the screen (small phones), so the menu,
+        // search and notifications buttons are never covered; the gaps stay clickable.
+        position: 'relative',
+        zIndex: 2,
+        pointerEvents: 'none',
+        '& > *': { pointerEvents: 'auto' },
+      }}
+    >
       {mobileView && (
         <Grid>
           <Button
