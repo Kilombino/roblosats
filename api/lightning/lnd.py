@@ -59,6 +59,10 @@ def log(name, request, response):
         file.write(log_message)
 
 
+# Extra seconds a reward payment's stream may last after REWARDS_TIMEOUT_SECONDS.
+PAY_STREAM_GRACE_SECONDS = 10
+
+
 class LNDNode:
     os.environ["GRPC_SSL_CIPHER_SUITES"] = "HIGH+ECDSA"
 
@@ -709,7 +713,14 @@ class LNDNode:
         routerstub = router_pb2_grpc.RouterStub(cls.channel)
         started = False
         try:
-            for response in routerstub.SendPaymentV2(request):
+            # The withdrawal is paid inside the HTTP request: never wait for an HTLC
+            # that is still in flight after the timeout (the stream would otherwise
+            # last until it resolves, beyond the gunicorn/nginx timeouts). On the
+            # deadline the payment keeps going in LND; _pay_invoice_error asks LND
+            # for its state and reconcile_reward_withdrawals settles it later.
+            for response in routerstub.SendPaymentV2(
+                request, timeout=timeout_seconds + PAY_STREAM_GRACE_SECONDS
+            ):
                 started = True
                 log("router_pb2_grpc.SendPaymentV2", request, response)
                 if (
@@ -999,6 +1010,48 @@ class LNDNode:
                 return None
             raise
         return LNPayment.Status.FLIGHT
+
+    @classmethod
+    def track_payment(cls, lnpayment):
+        """Looks up an outgoing payment on the node (TrackPaymentV2), to reconcile
+        reward withdrawals left in VALIDI/FLIGHT by an interrupted request.
+
+        Returns {"status": SUCCED | FAILRO | FLIGHT | None, ...}: None means LND
+        never started a payment for this hash (it can't be paid later unless the
+        invoice is AMP, which reward invoices are not allowed to be).
+        """
+        from api.models import LNPayment
+
+        result = {"status": LNPayment.Status.FLIGHT, "failure_reason": None}
+        request = router_pb2.TrackPaymentRequest(
+            payment_hash=bytes.fromhex(lnpayment.payment_hash)
+        )
+        routerstub = router_pb2_grpc.RouterStub(cls.channel)
+        stream = routerstub.TrackPaymentV2(request, timeout=30)
+        try:
+            response = next(stream)
+        except grpc.RpcError as e:
+            if "payment isn't initiated" not in str(e):
+                raise
+            lightningstub = lightning_pb2_grpc.LightningStub(cls.channel)
+            payreq = lightningstub.DecodePayReq(
+                lightning_pb2.PayReqString(pay_req=lnpayment.invoice)
+            )
+            if 30 not in payreq.features and 31 not in payreq.features:
+                result["status"] = None
+            return result
+        finally:
+            stream.cancel()
+        log("router_pb2_grpc.TrackPaymentV2", request, response)
+
+        if response.status == lightning_pb2.Payment.PaymentStatus.SUCCEEDED:
+            result["status"] = LNPayment.Status.SUCCED
+            result["fee"] = float(response.fee_msat) / 1000
+            result["preimage"] = response.payment_preimage
+        elif response.status == lightning_pb2.Payment.PaymentStatus.FAILED:
+            result["status"] = LNPayment.Status.FAILRO
+            result["failure_reason"] = response.failure_reason
+        return result
 
     @classmethod
     def send_keysend(

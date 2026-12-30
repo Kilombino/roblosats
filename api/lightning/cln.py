@@ -612,7 +612,9 @@ class CLNNode:
 
         try:
             nodestub = node_pb2_grpc.NodeStub(cls.node_channel)
-            response = nodestub.Pay(request)
+            # Paid inside the HTTP request: give up waiting shortly after retry_for
+            # (a deadline is "uncertain" below; reconcile_reward_withdrawals settles it).
+            response = nodestub.Pay(request, timeout=timeout_seconds + 10)
 
             if response.status == node_pb2.PayResponse.PayStatus.COMPLETE:
                 lnpayment.status = LNPayment.Status.SUCCED
@@ -888,6 +890,37 @@ class CLNNode:
                     print(str(e))
 
         handle_response()
+
+    @classmethod
+    def track_payment(cls, lnpayment):
+        """Looks up an outgoing payment (ListPays), to reconcile reward withdrawals"""
+        from api.models import LNPayment
+
+        nodestub = node_pb2_grpc.NodeStub(cls.node_channel)
+        response = nodestub.ListPays(
+            node_pb2.ListpaysRequest(
+                payment_hash=bytes.fromhex(lnpayment.payment_hash)
+            ),
+            timeout=30,
+        )
+        statuses = node_pb2.ListpaysPays.ListpaysPaysStatus
+        result = {"status": LNPayment.Status.FLIGHT, "failure_reason": None}
+        if len(response.pays) == 0:
+            result["status"] = None
+        for pay in response.pays:
+            if pay.status == statuses.COMPLETE:
+                result["status"] = LNPayment.Status.SUCCED
+                result["fee"] = (
+                    float(pay.amount_sent_msat.msat - pay.amount_msat.msat) / 1000
+                )
+                result["preimage"] = pay.preimage.hex()
+                return result
+        if response.pays and all(
+            pay.status == statuses.FAILED for pay in response.pays
+        ):
+            result["status"] = LNPayment.Status.FAILRO
+            result["failure_reason"] = LNPayment.FailureReason.NOROUTE
+        return result
 
     @classmethod
     def payment_status(cls, payment_hash):

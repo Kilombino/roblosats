@@ -177,6 +177,17 @@ def ledger_credit(robot, amount, kind, fingerprint, order_id=None, note=""):
     return True
 
 
+def ledger_amount(fingerprint):
+    """The amount of the ledger row with this fingerprint (0 if there is none)."""
+    ensure_ledger()
+    with connection.cursor() as c:
+        c.execute(
+            f"SELECT amount FROM {LEDGER_TABLE} WHERE fingerprint = %s", [fingerprint]
+        )
+        row = c.fetchone()
+    return int(row[0]) if row else 0
+
+
 def ledger_backed(robot_id):
     """(withdrawable now, still waiting) according to the ledger."""
     ensure_ledger()
@@ -2823,6 +2834,9 @@ class Logics:
                         payment_hash=reward_payout["payment_hash"],
                         created_at=reward_payout["created_at"],
                         expires_at=reward_payout["expires_at"],
+                        # When the withdrawal started: reconcile_reward_withdrawals
+                        # counts the age from here, not from the invoice timestamp.
+                        last_routing_time=timezone.now(),
                     )
             except Exception:
                 return False, new_error(3004)
@@ -2884,6 +2898,110 @@ class Logics:
         # Payment outcome is ambiguous (in-flight or stream ended without final status).
         # Rewards remain at 0 until the payment resolves. The user should retry later.
         return False, new_error(3006, {"failure_reason": failure_reason})
+
+    @classmethod
+    def reconcile_reward_withdrawals(cls):
+        """Settles reward withdrawals left in VALIDI/FLIGHT by a request that was cut
+        short (worker killed by the gunicorn timeout, node restart...), once the node
+        knows how they ended:
+
+        - succeeded: SUCCED and the amount counted as claimed, as the request does;
+        - failed, or never started and the invoice already expired: FAILRO and the
+          withdrawn balance back through the reward ledger (fingerprint
+          withdraw_refund:<hash>, the same one the request itself uses, so it is
+          refunded once whoever gets there first);
+        - in flight, not started but still payable, or node unreachable: left for
+          the next run.
+
+        The payment row is re-read under a row lock and only changed while still
+        VALIDI/FLIGHT, so running it twice (or alongside the request) is harmless.
+        """
+        pending = (LNPayment.Status.VALIDI, LNPayment.Status.FLIGHT)
+        stale = timezone.now() - timedelta(
+            seconds=config("REWARD_RECONCILE_AFTER_SECONDS", cast=int, default=300)
+        )
+        queryset = LNPayment.objects.filter(
+            concept=LNPayment.Concepts.WITHREWA, status__in=pending
+        ).filter(
+            Q(last_routing_time__lt=stale)
+            | Q(last_routing_time__isnull=True, created_at__lt=stale)
+        )
+
+        results = {}
+        for lnpayment in queryset:
+            payment_hash = lnpayment.payment_hash
+            try:
+                node = LNNode.track_payment(lnpayment)
+            except Exception as e:
+                results[payment_hash] = f"node lookup failed: {e}"
+                continue
+
+            new_status = node["status"]
+            if new_status is None and lnpayment.expires_at < timezone.now():
+                new_status = LNPayment.Status.FAILRO
+            if new_status not in (LNPayment.Status.SUCCED, LNPayment.Status.FAILRO):
+                continue
+
+            with transaction.atomic():
+                lnpayment = LNPayment.objects.select_for_update().get(pk=payment_hash)
+                if lnpayment.status not in pending:
+                    continue
+                robot = (
+                    Robot.objects.select_for_update()
+                    .filter(user_id=lnpayment.receiver_id)
+                    .first()
+                )
+                lnpayment.status = new_status
+                if new_status == LNPayment.Status.SUCCED:
+                    lnpayment.fee = node["fee"]
+                    lnpayment.preimage = node["preimage"]
+                    lnpayment.save(update_fields=["status", "fee", "preimage"])
+                    if robot is not None:
+                        Robot.objects.filter(pk=robot.pk).update(
+                            claimed_rewards=F("claimed_rewards")
+                            + lnpayment.num_satoshis
+                        )
+                    results[payment_hash] = "succeeded"
+                    print(
+                        f"REWARD WITHDRAWAL RECONCILED {payment_hash}: succeeded",
+                        flush=True,
+                    )
+                    continue
+
+                lnpayment.failure_reason = node["failure_reason"]
+                lnpayment.save(update_fields=["status", "failure_reason"])
+                # What the withdrawal took out of the ledger (it can be more than
+                # num_satoshis: the routing budget comes out of the balance too);
+                # rows older than the ledger fall back to the payment itself.
+                withdrawn = ledger_amount(f"withdraw:{payment_hash}")
+                if withdrawn < 0:
+                    refund = -withdrawn
+                else:
+                    refund = lnpayment.num_satoshis
+                    if lnpayment.routing_budget_ppm > 0:
+                        refund += int(lnpayment.routing_budget_sats)
+                if robot is None:
+                    results[payment_hash] = "failed, robot not found, nothing refunded"
+                elif ledger_add(
+                    robot.pk,
+                    refund,
+                    "withdraw_refund",
+                    f"withdraw_refund:{payment_hash}",
+                ):
+                    # Back available right away, like the request's own refund.
+                    Robot.objects.filter(pk=robot.pk).update(
+                        earned_rewards=F("earned_rewards") + refund
+                    )
+                    results[payment_hash] = f"failed, {refund} Sats refunded"
+                else:
+                    results[payment_hash] = "failed, already refunded"
+                print(
+                    f"REWARD WITHDRAWAL RECONCILED {payment_hash}: "
+                    f"{results[payment_hash]}",
+                    flush=True,
+                )
+
+        return results
 
     @classmethod
     def compute_proceeds(cls, order):

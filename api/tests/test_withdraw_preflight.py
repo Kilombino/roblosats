@@ -204,6 +204,30 @@ class WithdrawPreflightTest(TestCase):
         self.assertFalse(valid)
         self.assertEqual(self.robot().earned_rewards, 750)
 
+    # 0.9.19: the stream is never waited on past REWARDS_TIMEOUT_SECONDS + grace,
+    # and the withdrawal records when it started (for the reconcile task)
+    def test_stream_has_a_deadline_and_start_time_is_recorded(self):
+        from decouple import config
+
+        from api.lightning.lnd import PAY_STREAM_GRACE_SECONDS
+
+        deadline = FakeRpcError(grpc.StatusCode.DEADLINE_EXCEEDED, "Deadline Exceeded")
+        valid, ctx, payment_hash, router = self.withdraw(
+            send=stream([IN_FLIGHT], error=deadline),
+            payment_status=LNPayment.Status.FLIGHT,
+        )
+        self.assertFalse(valid)
+        kwargs = router.return_value.SendPaymentV2.call_args.kwargs
+        self.assertEqual(
+            kwargs["timeout"],
+            int(config("REWARDS_TIMEOUT_SECONDS")) + PAY_STREAM_GRACE_SECONDS,
+        )
+        lnp = LNPayment.objects.get(payment_hash=payment_hash)
+        self.assertEqual(lnp.status, LNPayment.Status.FLIGHT)
+        self.assertIsNotNone(lnp.last_routing_time)
+        # uncertain: nothing refunded until the reconcile task knows how it ended
+        self.assertEqual(self.robot().earned_rewards, 0)
+
     def test_unexpected_exception_never_escapes(self):
         valid, ctx, payment_hash, _ = self.withdraw(
             send=stream(error=RuntimeError("boom")), payment_status=None
