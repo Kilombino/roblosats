@@ -8,8 +8,10 @@ class WebsocketConnectionWeb implements WebsocketConnection {
       minReconnectionDelay: 15000,
       connectionTimeout: 15000,
       reconnectionDelayGrowFactor: 2,
-      maxRetries: 4,
-      maxReconnectionDelay: 1000000,
+      // 0.9.19 (RoboSats 28e7fe8f): keep trying a relay that has not opened yet (after 4 tries
+      // it went silent for good); once open, RoboPool closes a dropped socket and reconnects.
+      maxRetries: Infinity,
+      maxReconnectionDelay: 300000,
     });
   }
 

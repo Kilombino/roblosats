@@ -110,6 +110,9 @@ export class Federation {
     if (tesnetHost) this.network = 'testnet';
     this.connection = null;
     this.roboPool = new RoboPool(settings);
+    this.roboPool.onConnectionStateChange = () => {
+      this.triggerHook('onFederationUpdate');
+    };
 
     if (settings.client === 'mobile') {
       const federationUrls = Object.values(this.coordinators)
@@ -598,6 +601,11 @@ export class Federation {
         this.exchange.loadingCache = this.exchange.loadingCache - 1;
         this.updateExchange();
         this.triggerHook('onFederationUpdate');
+      },
+      // 0.9.19: a relay that reconnects sends the whole book again (RoboSats ff01f107): start
+      // from an empty book so orders that left it meanwhile do not linger.
+      onresubscribe: () => {
+        this.book = {};
       },
     });
   };

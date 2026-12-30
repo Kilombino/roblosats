@@ -18,6 +18,7 @@ export function setFederationPubkeys(pubkeys: string[]): void {
 interface RoboPoolEvents {
   onevent: (event: Event) => void;
   oneose: () => void;
+  onresubscribe?: () => void;
 }
 
 interface NotificationSubscriptionOptions {
@@ -41,6 +42,31 @@ const DEFAULT_NOTIFICATION_BACKFILL_SECONDS = 48 * 60 * 60;
 // 0.9.10 (#29): a relay socket that closes is opened again, 2 s, 4 s … at most 60 s apart.
 export const RECONNECT_MIN_MS = 2000;
 export const RECONNECT_MAX_MS = 60000;
+// 0.9.19: a watchdog (from RoboSats 28e7fe8f, adapted): a relay still not open after
+// WATCHDOG_CONNECTING_TIMEOUT_MS is opened again, and an open socket that has said nothing for
+// LIVENESS_PROBE_AFTER_MS is asked an empty REQ; no answer in LIVENESS_PROBE_TIMEOUT_MS and it
+// is treated as dropped (a dead Tor circuit can look open for ever).
+export const WATCHDOG_INTERVAL_MS = 60000;
+export const WATCHDOG_CONNECTING_TIMEOUT_MS = 300000;
+export const LIVENESS_PROBE_AFTER_MS = 600000;
+export const LIVENESS_PROBE_TIMEOUT_MS = 20000;
+// 0.9.19: the book REQ (RoboSats ff01f107 + db40baca, as ONE REQ with two filters because the
+// Roblosats relays allow 3 subscriptions per connection): pending orders of the last 30 h, and
+// orders that left the book (every NIP-69 status but pending) of the last 2 h, so each filter
+// stays far below the relay's 500-event cap instead of status updates crowding out the book.
+export const BOOK_SUBSCRIPTION_ID = 'subscribeBook';
+const BOOK_BACKFILL_SECONDS = 108000;
+const BOOK_CLOSED_BACKFILL_SECONDS = 2 * 60 * 60;
+export const BOOK_CLOSED_STATUSES = ['success', 'canceled', 'in-progress', 'expired'];
+
+interface RelayHealth {
+  epoch: number;
+  connectingSince?: number;
+  lastActivityAt?: number;
+  probeId?: string;
+  probingSince?: number;
+  drop?: (why: string) => void;
+}
 const DEFAULT_NOTIFICATION_EOSE_TIMEOUT_MS = 5000;
 
 class RoboPool {
@@ -65,6 +91,15 @@ class RoboPool {
   public readonly activeRequests: Map<string, string> = new Map();
   private readonly reconnectTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
   private readonly reconnectDelays: Map<string, number> = new Map();
+  private readonly relayHealth: Map<string, RelayHealth> = new Map();
+  private watchdog?: ReturnType<typeof setInterval>;
+  private livenessId = 0;
+  private everConnected = false;
+  private bookRequest?: () => string;
+  private bookEvents?: RoboPoolEvents;
+  private bookHandler?: (url: string, event: MessageEvent) => void;
+  /** Called whenever a relay connects or drops (the book footer's relay chip). */
+  public onConnectionStateChange?: () => void;
   private readonly notificationTimeouts = new Set<ReturnType<typeof setTimeout>>();
   private readonly accountRecoverySubscriptions = new Map<
     string,
@@ -117,10 +152,17 @@ class RoboPool {
       };
 
       const connectRelay = (again = false): void => {
+        const health = this.health(url);
+        health.epoch += 1;
+        const epoch = health.epoch;
+        health.connectingSince = Date.now();
+        health.drop = undefined;
+        const current = (): boolean =>
+          sockets === this.webSockets && this.relayHealth.get(url)?.epoch === epoch;
         websocketClient
           .open(url)
           .then((connection) => {
-            if (sockets !== this.webSockets) {
+            if (!current() || this.webSockets[url] !== null) {
               connection.close();
               return;
             }
@@ -132,11 +174,30 @@ class RoboPool {
               console.log(`Disconnected from ${url} (${why})`);
               if (sockets !== this.webSockets || this.webSockets[url] !== connection) return;
               this.webSockets[url] = null;
+              const h = this.health(url);
+              h.drop = undefined;
+              h.probeId = undefined;
+              h.probingSince = undefined;
+              h.connectingSince = Date.now();
+              // our own reconnect takes over: the old socket must not keep retrying on its own
+              connection.close();
+              this.notifyConnectionChange();
               scheduleReconnect();
             };
 
             connection.onMessage((event) => {
-              if (sockets !== this.webSockets) return;
+              if (!current()) return;
+              const h = this.health(url);
+              h.lastActivityAt = Date.now();
+              if (h.probeId !== undefined) {
+                // any answer proves the socket alive: the probe is closed again
+                const probeId = h.probeId;
+                h.probeId = undefined;
+                h.probingSince = undefined;
+                if (connection.getReadyState() === WebsocketState.OPEN) {
+                  connection.send(JSON.stringify(['CLOSE', probeId]));
+                }
+              }
               this.messageHandlers.forEach((handler) => {
                 handler(url, event as unknown as MessageEvent<unknown>);
               });
@@ -151,21 +212,109 @@ class RoboPool {
 
             this.webSockets[url] = connection;
             this.reconnectDelays.delete(url);
-            // a new socket after a drop knows nothing: subscribe again to what is open
-            if (again) this.activeRequests.forEach((req) => connection.send(req));
+            const h = this.health(url);
+            h.connectingSince = undefined;
+            h.lastActivityAt = Date.now();
+            h.drop = drop;
+            this.everConnected = true;
+            this.notifyConnectionChange();
+            // a new socket after a drop knows nothing: subscribe again to what is open (the
+            // book with a fresh time window, starting from an empty book)
+            if (again) {
+              this.activeRequests.forEach((req, subId) => {
+                if (subId === BOOK_SUBSCRIPTION_ID && this.bookRequest) {
+                  this.bookEvents?.onresubscribe?.();
+                  connection.send(this.bookRequest());
+                } else {
+                  connection.send(req);
+                }
+              });
+            }
           })
           .catch(() => {
-            if (sockets !== this.webSockets) return;
+            if (!current()) return;
             scheduleReconnect();
           });
       };
+      this.reconnectNow[url] = () => {
+        const timer = this.reconnectTimers.get(url);
+        if (timer) clearTimeout(timer);
+        this.reconnectTimers.delete(url);
+        connectRelay(true);
+      };
       connectRelay();
+    });
+    this.startWatchdog();
+  };
+
+  private readonly reconnectNow: Record<string, () => void> = {};
+
+  private health = (url: string): RelayHealth => {
+    let h = this.relayHealth.get(url);
+    if (!h) {
+      h = { epoch: 0 };
+      this.relayHealth.set(url, h);
+    }
+    return h;
+  };
+
+  private notifyConnectionChange = (): void => {
+    this.onConnectionStateChange?.();
+  };
+
+  /** Relay URL -> WebsocketState (CONNECTING while there is no socket yet). */
+  getConnectionStates = (): Record<string, number> => {
+    const states: Record<string, number> = {};
+    Object.entries(this.webSockets).forEach(([url, ws]) => {
+      states[url] = ws ? ws.getReadyState() : WebsocketState.CONNECTING;
+    });
+    return states;
+  };
+
+  /** Whether any relay of this pool has connected (0/N at start-up is not an outage). */
+  hasEverConnected = (): boolean => this.everConnected;
+
+  private startWatchdog = (): void => {
+    if (this.watchdog) return;
+    this.watchdog = setInterval(this.watchdogTick, WATCHDOG_INTERVAL_MS);
+  };
+
+  private stopWatchdog = (): void => {
+    if (this.watchdog) clearInterval(this.watchdog);
+    this.watchdog = undefined;
+  };
+
+  watchdogTick = (): void => {
+    const now = Date.now();
+    Object.entries(this.webSockets).forEach(([url, ws]) => {
+      const h = this.health(url);
+      if (!ws) {
+        // still opening (a first connection that never answered, or a reconnect that hangs)
+        if (this.reconnectTimers.has(url)) return;
+        if (h.connectingSince === undefined) h.connectingSince = now;
+        else if (now - h.connectingSince > WATCHDOG_CONNECTING_TIMEOUT_MS) {
+          console.log(`Relay ${url} still not open: opening it again`);
+          this.reconnectNow[url]?.();
+        }
+        return;
+      }
+      if (ws.getReadyState() !== WebsocketState.OPEN) return;
+      if (h.probingSince !== undefined) {
+        if (now - h.probingSince > LIVENESS_PROBE_TIMEOUT_MS) h.drop?.('no answer');
+        return;
+      }
+      if (now - (h.lastActivityAt ?? now) > LIVENESS_PROBE_AFTER_MS) {
+        h.probeId = `liveness_${++this.livenessId}`;
+        h.probingSince = now;
+        ws.send(JSON.stringify(['REQ', h.probeId, { limit: 0 }]));
+      }
     });
   };
 
   close = (): void => {
     this.clearNotificationSubscriptions();
     this.accountRecoverySubscriptions.forEach(({ complete }) => complete());
+    this.stopWatchdog();
     this.disconnect();
   };
 
@@ -175,6 +324,8 @@ class RoboPool {
     this.reconnectTimers.forEach((timer) => clearTimeout(timer));
     this.reconnectTimers.clear();
     this.reconnectDelays.clear();
+    this.relayHealth.clear();
+    this.everConnected = false;
     Object.values(sockets).forEach((ws) => {
       ws?.close();
     });
@@ -230,19 +381,28 @@ class RoboPool {
       authors = [...authors, ...thirdPartyPubkeys];
     }
 
-    const subscribeBook = 'subscribeBook';
+    const subscribeBook = BOOK_SUBSCRIPTION_ID;
 
-    const requestBook = [
-      'REQ',
-      subscribeBook,
-      {
-        authors,
-        kinds: [38383],
-        since: Math.floor(new Date().getTime() / 1000) - 108000,
-      },
-    ];
+    const buildRequest = (): string => {
+      const now = Math.floor(new Date().getTime() / 1000);
+      return JSON.stringify([
+        'REQ',
+        subscribeBook,
+        { authors, kinds: [38383], '#s': ['pending'], since: now - BOOK_BACKFILL_SECONDS },
+        {
+          authors,
+          kinds: [38383],
+          '#s': BOOK_CLOSED_STATUSES,
+          since: now - BOOK_CLOSED_BACKFILL_SECONDS,
+        },
+      ]);
+    };
+    this.bookRequest = buildRequest;
+    this.bookEvents = events;
+    // a new book subscription replaces the previous one's handler (they used to pile up)
+    if (this.bookHandler) this.removeMessageHandler(this.bookHandler);
 
-    this.messageHandlers.push((_url: string, messageEvent: MessageEvent) => {
+    this.bookHandler = (_url: string, messageEvent: MessageEvent) => {
       const jsonMessage = JSON.parse(messageEvent.data);
 
       if (subscribeBook !== jsonMessage[1]) return;
@@ -254,9 +414,10 @@ class RoboPool {
       } else if (jsonMessage[0] === 'EOSE') {
         events.oneose();
       }
-    });
+    };
+    this.messageHandlers.push(this.bookHandler);
 
-    this.sendMessage(JSON.stringify(requestBook));
+    this.sendMessage(buildRequest());
   };
 
   subscribeRatings = (events: RoboPoolEvents, pubkeys?: string[], id?: string): string => {

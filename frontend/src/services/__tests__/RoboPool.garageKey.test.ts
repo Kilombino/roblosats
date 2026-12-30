@@ -291,6 +291,9 @@ describe('Garage Key relay subscriptions', () => {
     jest.advanceTimersByTime(500);
     expect(second.requests()).toHaveLength(0);
     expect(events.oneose).not.toHaveBeenCalled();
+    // 0.9.19: only the relay watchdog is left (no retry of the expired requests)
+    expect(jest.getTimerCount()).toBe(1);
+    pool.close();
     expect(jest.getTimerCount()).toBe(0);
   });
 
