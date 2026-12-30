@@ -842,10 +842,14 @@ class OrderView(viewsets.ViewSet):
         'cancel' or 'confirm') are serialized: the second one waits and then
         sees the state left by the first one. Requires PostgreSQL.
         """
-        try:
-            order_id = int(request.GET.get(self.lookup_url_kwarg))
-        except (ValueError, TypeError):
-            return Response(new_error(1042), status.HTTP_404_NOT_FOUND)
+        # 0.9.19 (RoboSats 9a4d2929): a missing or malformed order id is a bad request (400
+        # 1041 / 1042), parsed before the lock; a well-formed id of no order is a 404 below.
+        raw_order_id = request.GET.get(self.lookup_url_kwarg)
+        if raw_order_id is None:
+            return Response(new_error(1041), status=status.HTTP_400_BAD_REQUEST)
+        order_id, error = parse_int_param(raw_order_id, 1042)
+        if error is not None:
+            return Response(error, status=status.HTTP_400_BAD_REQUEST)
         with order_lock(order_id):
             return self._take_update_confirm_dispute_cancel(request)
 

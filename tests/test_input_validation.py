@@ -1,3 +1,4 @@
+from unittest.mock import patch
 """
 Tests for malformed and hostile query-parameter validation.
 
@@ -71,6 +72,20 @@ class RobotAuthMixin:
 
     def create_robot(self):
         return self.client.get(reverse("robot"), **self.get_robot_auth())
+
+
+# Roblosats: these requests are unsigned. Run them in the signed-actions transition mode
+# (REQUIRE_SIGNED_ACTIONS off, as Kilobot and the packages run); with it on, every unsigned
+# write answers 1059 before reaching the validation tested here.
+_signed_actions_off = patch("api.utils.REQUIRE_SIGNED_ACTIONS", False)
+
+
+def setUpModule():
+    _signed_actions_off.start()
+
+
+def tearDownModule():
+    _signed_actions_off.stop()
 
 
 class BookInputValidationTest(BaseAPITestCase):
