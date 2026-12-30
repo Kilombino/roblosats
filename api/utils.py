@@ -928,7 +928,14 @@ def verify_signed_message(pub_key, signed_message):
     if verified.valid and verified.fingerprint == import_result.fingerprints[0]:
         header = "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\n"
         footer = "-----BEGIN PGP SIGNATURE-----"
-        cleartext_message = signed_message.split(header)[1].split(footer)[0].strip()
+        cleartext_message = signed_message.split(header)[1].split(footer)[0]
+        # 0.9.19 (RoboSats 5dc786f0): cleartext signatures dash-escape every line that starts
+        # with '-' (RFC 4880 7.1): undo it, or a statement with the chat attached (whose PGP
+        # messages start with '-----BEGIN') reaches the coordinator with '- ' added.
+        cleartext_message = "\n".join(
+            line[2:] if line.startswith("- ") else line
+            for line in cleartext_message.split("\n")
+        ).strip()
 
         return True, cleartext_message
     else:

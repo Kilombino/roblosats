@@ -479,6 +479,32 @@ class TestUtils(TestCase):
                 self.assertFalse(valid)
                 self.assertIsNone(message)
 
+    def test_verify_signed_message_undoes_dash_escaping(self):
+        """
+        RoboSats 5dc786f0 fixture, made with the frontend's openpgp.js: a dispute
+        statement JSON with the chat attached, whose cleartext has lines starting
+        with '-'. Compared byte for byte with the text before signing.
+        """
+        with open("tests/robots/1/chat_logs_pub_key", "r") as file:
+            pub_key = file.read()
+        with open("tests/robots/1/signed_message_chat_logs", "r") as file:
+            signed_message = file.read()
+        with open("tests/robots/1/signed_message_chat_logs_cleartext", "r") as file:
+            expected_cleartext = file.read()
+
+        valid, extracted = verify_signed_message(pub_key, signed_message)
+
+        self.assertTrue(valid)
+        self.assertEqual(extracted, expected_cleartext.strip())
+        self.assertEqual(extracted.splitlines()[0], "- attached chat log item")
+        self.assertIn("-- end of log", extracted)
+        parsed = json.loads("\n".join(extracted.splitlines()[1:-1]))
+        self.assertTrue(
+            parsed["messages"][0]["encryptedMessage"].startswith(
+                "-----BEGIN PGP MESSAGE-----"
+            )
+        )
+
     def test_base91_to_hex(self):
         base91_str = "base91_string"
         with patch("api.utils.decode") as mock_decode:
