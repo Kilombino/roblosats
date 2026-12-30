@@ -15,6 +15,7 @@ import com.robosats.tor.TorGate
 import com.robosats.tor.TorKmpManager.getTorKmpObject
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient.Builder
 import okhttp3.Request
@@ -25,8 +26,6 @@ import okhttp3.WebSocketListener
 import okio.ByteString
 import org.json.JSONObject
 import java.io.IOException
-import java.net.MalformedURLException
-import java.net.URL
 import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
 import okhttp3.Request.Builder as RequestBuilder
@@ -159,7 +158,8 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
             Log.e(TAG, "Invalid UUID for openWS: $uuid")
             return
         }
-        if (!isValidUrl(path)) {
+        val parsedUrl = parseValidatedUrl(path)
+        if (parsedUrl == null) {
             Log.e(TAG, "Invalid or disallowed URL for openWS: $path")
             rejectPromise(uuid, "Invalid URL")
             return
@@ -185,7 +185,7 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
 
             // Create a request for the WebSocket connection
             val request: Request = RequestBuilder()
-                .url(path)
+                .url(parsedUrl)
                 .build()
 
 
@@ -281,7 +281,8 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
             rejectPromise(uuid, "Invalid UUID")
             return
         }
-        if (!isValidUrl(url)) {
+        val parsedUrl = parseValidatedUrl(url)
+        if (parsedUrl == null) {
             Log.e(TAG, "Invalid or disallowed URL for sendBinary: $url")
             rejectPromise(uuid, "Invalid URL")
             return
@@ -303,7 +304,7 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
             val client = builder.build()
 
             // Build request with URL
-            val requestBuilder = RequestBuilder().url(url)
+            val requestBuilder = RequestBuilder().url(parsedUrl)
 
             // Add headers from JSON and extract Content-Type
             val headersObject = JSONObject(headers)
@@ -366,9 +367,11 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
             return
         }
         // The user picks this explorer, and it may well be their own node at home (a LAN
-        // address): only http(s) is checked here, not the private-address rule of isValidUrl.
+        // address): only http(s) is checked here, not the private-address rule of parseValidatedUrl.
         val scheme = url.trim().substringBefore("://").lowercase()
-        if ((scheme != "http" && scheme != "https") || (method != "GET" && method != "POST")) {
+        val parsedTextUrl = url.trim().toHttpUrlOrNull()
+        if ((scheme != "http" && scheme != "https") || parsedTextUrl == null ||
+            (method != "GET" && method != "POST")) {
             rejectPromise(uuid, "Invalid request")
             return
         }
@@ -380,7 +383,7 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
                 builder = builder.proxySelector(TorGate.selector)
             }
             val client = builder.build()
-            val requestBuilder = RequestBuilder().url(url)
+            val requestBuilder = RequestBuilder().url(parsedTextUrl)
             if (method == "POST") {
                 val type = (if (contentType.isBlank()) "text/plain" else contentType).toMediaType()
                 requestBuilder.post(body.toRequestBody(type))
@@ -413,7 +416,8 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
             rejectPromise(uuid, "Invalid UUID")
             return
         }
-        if (!isValidUrl(url)) {
+        val parsedUrl = parseValidatedUrl(url)
+        if (parsedUrl == null) {
             Log.e(TAG, "Invalid or disallowed URL for getBinary: $url")
             rejectPromise(uuid, "Invalid URL")
             return
@@ -432,7 +436,7 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
             val client = builder.build()
 
             // Build request with URL
-            val request = RequestBuilder().url(url).build()
+            val request = RequestBuilder().url(parsedUrl).build()
 
             // Execute request
             client.newCall(request).enqueue(object : Callback {
@@ -470,7 +474,8 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
             rejectPromise(uuid, "Invalid UUID")
             return
         }
-        if (!isValidUrl(url)) {
+        val parsedUrl = parseValidatedUrl(url)
+        if (parsedUrl == null) {
             Log.e(TAG, "Invalid or disallowed URL for sendRequest: $url")
             rejectPromise(uuid, "Invalid URL")
             return
@@ -489,7 +494,7 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
             val client = builder.build()
 
             // Build request with URL
-            val requestBuilder = RequestBuilder().url(url)
+            val requestBuilder = RequestBuilder().url(parsedUrl)
 
             // Add headers from JSON
             val headersObject = JSONObject(headers)
@@ -880,47 +885,6 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
 
         val encodedError = encodeForJavaScript(errorMessage)
         safeEvaluateJavascript("javascript:window.AndroidRobosats.onRejectPromise('$uuid', '$encodedError')")
-    }
-
-    /**
-     * Validates that a URL is safe to request from the native HTTP client.
-     * Accepts only http/https/ws/wss schemes and rejects private/loopback addresses
-     * (which would enable SSRF against local services on the device or local network).
-     * All coordinator traffic is routed through the Tor SOCKS proxy, so .onion hosts
-     * with http/https are legitimate.
-     *
-     * NOTE: java.net.URL has no protocol handler for ws/wss and throws
-     * MalformedURLException for those schemes.  We normalise ws→http and wss→https
-     * solely for the purpose of parsing host/port; the original scheme is checked
-     * against the allowlist first so the SSRF protections remain intact.
-     */
-    private fun isValidUrl(rawUrl: String?): Boolean {
-        if (rawUrl.isNullOrBlank()) return false
-        return try {
-            val trimmed = rawUrl.trim()
-            val scheme = trimmed.substringBefore("://").lowercase()
-            if (scheme !in setOf("http", "https", "ws", "wss")) return false
-            // Normalise ws→http / wss→https so java.net.URL can parse the host/port.
-            val normalized = when (scheme) {
-                "ws"  -> "http://" + trimmed.removePrefix("ws://")
-                "wss" -> "https://" + trimmed.removePrefix("wss://")
-                else  -> trimmed
-            }
-            val url = URL(normalized)
-            val host = url.host.lowercase()
-            // Block loopback and link-local addresses to prevent SSRF
-            if (host == "localhost") return false
-            val ipv4Loopback = Regex("""^127\.\d+\.\d+\.\d+$""")
-            val ipv4Private = Regex("""^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)""")
-            val ipv4LinkLocal = Regex("""^169\.254\.""")
-            if (ipv4Loopback.containsMatchIn(host)) return false
-            if (ipv4Private.containsMatchIn(host)) return false
-            if (ipv4LinkLocal.containsMatchIn(host)) return false
-            if (host == "::1" || host == "[::1]") return false
-            true
-        } catch (e: MalformedURLException) {
-            false
-        }
     }
 
     private fun isValidInput(input: String?): Boolean {
