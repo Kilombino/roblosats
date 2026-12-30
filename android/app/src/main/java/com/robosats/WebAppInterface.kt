@@ -40,7 +40,7 @@ import okhttp3.Request.Builder as RequestBuilder
 class WebAppInterface(private val context: MainActivity, private val webView: WebView) {
     private val TAG = "WebAppInterface"
     private val roboIdentities = RoboIdentities()
-    private val webSockets: MutableMap<String?, WebSocket?> = HashMap<String?, WebSocket?>()
+    private val webSockets: MutableMap<String, WebSocket> = HashMap()
 
     // Security patterns for input validation
     private val UUID_PATTERN = Pattern.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", Pattern.CASE_INSENSITIVE)
@@ -151,23 +151,25 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
         }
     }
 
+    // 0.9.19 (RoboSats 98766cdb): every socket has its own connection id (the UUID the page
+    // made for openWS), so two sockets to the same URL never step on each other, a late event of
+    // an old socket can't reach the new one, and the page closes the native socket for real
+    // (closeWS) instead of only forgetting its handler. Replaces the per-URL map of 0.9.10.
     @JavascriptInterface
-    fun openWS(uuid: String, path: String) {
-        // Validate UUID
-        if (!isValidUuid(uuid)) {
-            Log.e(TAG, "Invalid UUID for openWS: $uuid")
+    fun openWS(connectionId: String, path: String) {
+        if (!isValidUuid(connectionId)) {
+            Log.e(TAG, "Invalid UUID for openWS: $connectionId")
             return
         }
         val parsedUrl = parseValidatedUrl(path)
         if (parsedUrl == null) {
             Log.e(TAG, "Invalid or disallowed URL for openWS: $path")
-            rejectPromise(uuid, "Invalid URL")
+            rejectPromise(connectionId, "Invalid URL")
             return
         }
 
         try {
-            Log.d(TAG, "WebSocket opening: $path")
-            // Create OkHttpClient
+            Log.d(TAG, "WebSocket opening: $path (id=$connectionId)")
             // readTimeout must be 0 (disabled) for long-lived WebSocket connections;
             // a non-zero value causes OkHttp to kill the socket after the timeout
             // fires during a quiet period.  A ping interval keeps the connection alive
@@ -183,56 +185,50 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
 
             val client = builder.build()
 
-            // Create a request for the WebSocket connection
             val request: Request = RequestBuilder()
                 .url(parsedUrl)
                 .build()
 
+            var opened = false
 
-            // Create a WebSocket listener
             val listener: WebSocketListener = object : WebSocketListener() {
-                override fun onOpen(webSocket: WebSocket, response: Response) {
-                    Log.d(TAG, "WebSocket opened: " + response.message)
-                    synchronized(webSockets) {
-                        webSockets.put(
-                            path,
-                            webSocket
-                        ) // Store the WebSocket instance with its URL
-                    }
-                    resolvePromise(uuid, path)
+                private fun isCurrent(webSocket: WebSocket): Boolean {
+                    synchronized(webSockets) { return webSockets[connectionId] === webSocket }
                 }
 
-                override fun onMessage(webSocket: WebSocket, text: String) {
-                    onWsMessage(path, text)
-                }
-
-                override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
-                    onWsMessage(path, bytes.hex())
-                }
-
-                // 0.9.10 (#29): the map is keyed by URL and the app reconnects to the same URL,
-                // so only the socket that is still the current one for its URL may remove itself
-                // and tell JS; an old socket closing late used to drop the live one. A failure
-                // after the socket was open (a Tor circuit dropping) now tells JS too: before,
-                // JS believed it was still open and the chat never received anything again.
                 private fun dropIfCurrent(webSocket: WebSocket): Boolean {
                     synchronized(webSockets) {
-                        if (webSockets[path] === webSocket) {
-                            webSockets.remove(path)
+                        if (webSockets[connectionId] === webSocket) {
+                            webSockets.remove(connectionId)
                             return true
                         }
                         return false
                     }
                 }
 
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    Log.d(TAG, "WebSocket opened: $path (id=$connectionId)")
+                    opened = true
+                    synchronized(webSockets) { webSockets[connectionId] = webSocket }
+                    resolvePromise(connectionId, path)
+                }
+
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    if (isCurrent(webSocket)) onWsMessage(connectionId, text)
+                }
+
+                override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+                    if (isCurrent(webSocket)) onWsMessage(connectionId, bytes.hex())
+                }
+
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-                    Log.d(TAG, "WebSocket closing: " + reason)
+                    Log.d(TAG, "WebSocket closing: $path (id=$connectionId, reason=$reason)")
                     webSocket.close(1000, null)
-                    if (dropIfCurrent(webSocket)) onWsClose(path)
+                    if (dropIfCurrent(webSocket)) onWsClose(connectionId)
                 }
 
                 override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                    if (dropIfCurrent(webSocket)) onWsClose(path)
+                    if (dropIfCurrent(webSocket)) onWsClose(connectionId)
                 }
 
                 override fun onFailure(
@@ -240,11 +236,13 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
                     t: Throwable,
                     response: Response?
                 ) {
-                    Log.d(TAG, "WebSocket error: " + t.message)
-                    if (dropIfCurrent(webSocket)) {
-                        onWsError(path)
-                    } else {
-                        rejectPromise(uuid, "false")
+                    Log.d(TAG, "WebSocket failure: $path (id=$connectionId, opened=$opened, err=${t.message})")
+                    if (!opened) {
+                        rejectPromise(connectionId, "Failed to connect: ${t.message}")
+                    } else if (dropIfCurrent(webSocket)) {
+                        // a failure after the socket was open (a Tor circuit dropping): tell the
+                        // page, or it believes the socket is still open and nothing arrives again
+                        onWsError(connectionId)
                     }
                 }
             }
@@ -252,25 +250,37 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
             client.newWebSocket(request, listener)
         } catch (e: Exception) {
             Log.e(TAG, "Error connecting to WebSocket", e)
-            rejectPromise(uuid, "Error connecting Tor WebSocket")
+            rejectPromise(connectionId, "Error connecting Tor WebSocket")
+        }
+    }
+
+    /** Sends on the socket [connectionId]; false if there is none (the page then reconnects). */
+    @JavascriptInterface
+    fun sendWsMessage(connectionId: String, message: String): Boolean {
+        if (!isValidUuid(connectionId)) {
+            Log.e(TAG, "Invalid UUID for sendWsMessage: $connectionId")
+            return false
+        }
+        val websocket: WebSocket?
+        synchronized(webSockets) { websocket = webSockets[connectionId] }
+        return if (websocket != null) {
+            websocket.send(message)
+        } else {
+            Log.w(TAG, "sendWsMessage: no socket for id=$connectionId")
+            false
         }
     }
 
     @JavascriptInterface
-    fun sendWsMessage(uuid: String, path: String, message: String) {
-        // Validate UUID
-        if (!isValidUuid(uuid)) {
-            Log.e(TAG, "Invalid UUID for getTorStatus: $uuid")
+    fun closeWS(connectionId: String) {
+        if (!isValidUuid(connectionId)) {
+            Log.e(TAG, "Invalid UUID for closeWS: $connectionId")
             return
         }
-
-        val websocket = webSockets[path]
-        if (websocket != null) {
-            websocket.send(message)
-            resolvePromise(uuid, "true")
-        } else {
-            rejectPromise(uuid, "Error sending WebSocket message")
-        }
+        val websocket: WebSocket?
+        synchronized(webSockets) { websocket = webSockets.remove(connectionId) }
+        websocket?.close(1000, "Client closed")
+        Log.d(TAG, "WebSocket closed by client: id=$connectionId")
     }
 
     @JavascriptInterface
@@ -852,19 +862,19 @@ class WebAppInterface(private val context: MainActivity, private val webView: We
         }
     }
 
-    private fun onWsMessage(path: String?, message: String?) {
+    private fun onWsMessage(connectionId: String, message: String?) {
         val encodedMessage = encodeForJavaScript(message)
-        safeEvaluateJavascript("javascript:window.AndroidRobosats.onWSMessage('$path', '$encodedMessage')")
+        safeEvaluateJavascript("javascript:window.AndroidRobosats.onWSMessage('$connectionId', '$encodedMessage')")
     }
 
-    private fun onWsError(path: String?) {
-        Log.d(TAG, "WebSocket error: $path")
-        safeEvaluateJavascript("javascript:window.AndroidRobosats.onWsError('$path')")
+    private fun onWsError(connectionId: String) {
+        Log.d(TAG, "WebSocket error: id=$connectionId")
+        safeEvaluateJavascript("javascript:window.AndroidRobosats.onWsError('$connectionId')")
     }
 
-    private fun onWsClose(path: String?) {
-        Log.d(TAG, "WebSocket close: $path")
-        safeEvaluateJavascript("javascript:window.AndroidRobosats.onWsClose('$path')")
+    private fun onWsClose(connectionId: String) {
+        Log.d(TAG, "WebSocket close: id=$connectionId")
+        safeEvaluateJavascript("javascript:window.AndroidRobosats.onWsClose('$connectionId')")
     }
 
     private fun resolvePromise(uuid: String, result: String) {

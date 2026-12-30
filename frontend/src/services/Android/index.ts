@@ -22,7 +22,8 @@ interface AndroidAppRobosats {
   // 0.9.3: FLAG_KEEP_SCREEN_ON while an onchain signature of this app is pending
   keepScreenOn?: (on: boolean) => void;
   openWS: (uuid: string, path: string) => void;
-  sendWsMessage: (uuid: string, path: string, message: string) => void;
+  sendWsMessage: (connectionId: string, message: string) => boolean;
+  closeWS: (connectionId: string) => void;
   sendRequest: (
     uuid: string,
     action: 'GET' | 'POST' | 'DELETE' | 'PUT',
@@ -102,41 +103,36 @@ class AndroidRobosats {
     }
   };
 
+  // 0.9.19 (RoboSats 98766cdb): sockets are keyed by their own connection id, not by URL, so a
+  // late close of an old socket to the same relay can never remove the current one's handlers
+  // (the Roblosats 17 nov 2026 fix is no longer needed).
   public registerWSConnection: (
-    path: string,
-    onMesage: (message?: string) => void,
+    connectionId: string,
+    onMessage: (message?: string) => void,
     onClose: () => void,
     onError: () => void,
-  ) => void = (path, onMesage, onClose, onError) => {
-    this.WSConnections[path] = onMesage;
-    this.WSError[path] = onError;
-    this.WSClose[path] = onClose;
+  ) => void = (connectionId, onMessage, onClose, onError) => {
+    this.WSConnections[connectionId] = onMessage;
+    this.WSError[connectionId] = onError;
+    this.WSClose[connectionId] = onClose;
   };
 
-  // Roblosats (17 nov 2026): a late close() of an old connection to the same relay path
-  // (the relays are reconnected several times at start-up) removed the CURRENT connection's
-  // handler: the phone kept sending chat messages but never received any. Only remove the
-  // handler that belongs to the closing connection.
-  public removeWSConnection: (path: string, onMesage?: (message?: string) => void) => void = (
-    path,
-    onMesage,
-  ) => {
-    if (onMesage && this.WSConnections[path] !== onMesage) return;
-    delete this.WSConnections[path];
-    delete this.WSError[path];
-    delete this.WSClose[path];
+  public removeWSConnection: (connectionId: string) => void = (connectionId) => {
+    delete this.WSConnections[connectionId];
+    delete this.WSError[connectionId];
+    delete this.WSClose[connectionId];
   };
 
-  public onWSMessage: (path: string, message: string) => void = (path, message) => {
-    this.WSConnections[path]?.(message);
+  public onWSMessage: (connectionId: string, message: string) => void = (connectionId, message) => {
+    this.WSConnections[connectionId]?.(message);
   };
 
-  public onWsError: (path: string) => void = (path) => {
-    this.WSError[path]?.();
+  public onWsError: (connectionId: string) => void = (connectionId) => {
+    this.WSError[connectionId]?.();
   };
 
-  public onWsClose: (path: string) => void = (path) => {
-    this.WSClose[path]?.();
+  public onWsClose: (connectionId: string) => void = (connectionId) => {
+    this.WSClose[connectionId]?.();
   };
 
   // 0.9.7: set by the router; the app calls it when a notification is tapped while open
