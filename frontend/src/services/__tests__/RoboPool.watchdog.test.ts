@@ -132,7 +132,9 @@ describe('RoboPool 0.9.19', () => {
 
   it('a probe that is answered closes and the socket stays', () => {
     jest.advanceTimersByTime(LIVENESS_PROBE_AFTER_MS + WATCHDOG_INTERVAL_MS);
-    const probe = first.sent().find(([t, id]) => t === 'REQ' && String(id).startsWith('liveness_'))!;
+    const probe = first
+      .sent()
+      .find(([t, id]) => t === 'REQ' && String(id).startsWith('liveness_'))!;
     first.receive('EOSE', probe[1]);
     expect(first.sent()).toContainEqual(['CLOSE', probe[1]]);
     jest.advanceTimersByTime(LIVENESS_PROBE_TIMEOUT_MS + WATCHDOG_INTERVAL_MS);
