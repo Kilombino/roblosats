@@ -60,6 +60,10 @@ that default port. The dependency is implicit — there is no config file linkin
   macos-x86_64, windows-x86_64), signatures checked against the Tor Browser signing key
   EF6E286DDA85EA2A4BA7DE684E2C6E8793298290. The new bundles no longer carry
   `libstdc++.so.6`, `snowflake-client` or `webtunnel-client` (lyrebird covers them).
+- 0.9.19: Tor **0.4.9.18**, from the Tor Browser **16.0.4** expert bundles (same three
+  platforms), signatures checked (subkey 022DA248432D2A0E0F54E65E316C1FACD62D07D9 of the key
+  above). Bundle SHA-256: linux a5ac5838df392c79…, macos ef8d2b4e251b4649…,
+  windows a604c095282582fb…. Same file set as 0.9.6 (no debug/, docs/ or torrc-defaults).
 - Binaries are copies from the upstream **Tor Expert Bundle** (one zip per platform,
   published by the Tor Project).
 - Updated **manually** by a maintainer: download the new bundle, extract, replace files,
