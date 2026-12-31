@@ -1180,5 +1180,6 @@
   "The order is cancelled as soon as your counterpart accepts.": "Zlecenie zostanie anulowane, gdy tylko druga strona się zgodzi.",
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Płatność jest oznaczona jako wysłana, więc zlecenia nie można już anulować za porozumieniem. Jeśli coś poszło nie tak, porozmawiajcie na czacie lub otwórz spór.",
   "Options": "Opcje",
-  "[This message could not be decrypted]": "[Nie udało się odszyfrować tej wiadomości]"
+  "[This message could not be decrypted]": "[Nie udało się odszyfrować tej wiadomości]",
+  "This order has been cancelled": "To zlecenie zostało anulowane"
 }

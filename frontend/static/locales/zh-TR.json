@@ -1180,5 +1180,6 @@
   "The order is cancelled as soon as your counterpart accepts.": "對方一旦接受，訂單即被取消。",
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "付款已標記為已發送，因此訂單不能再透過雙方同意取消。如果出現問題，請在聊天中溝通或發起爭議。",
   "Options": "選項",
-  "[This message could not be decrypted]": "[無法解密此訊息]"
+  "[This message could not be decrypted]": "[無法解密此訊息]",
+  "This order has been cancelled": "此訂單已被取消"
 }

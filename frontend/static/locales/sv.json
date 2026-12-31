@@ -1180,5 +1180,6 @@
   "The order is cancelled as soon as your counterpart accepts.": "Ordern avbryts så snart din motpart godkänner.",
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Betalningen är markerad som skickad, så ordern kan inte längre avbrytas i samförstånd. Om något har gått fel, prata i chatten eller öppna en tvist.",
   "Options": "Alternativ",
-  "[This message could not be decrypted]": "[Det här meddelandet kunde inte dekrypteras]"
+  "[This message could not be decrypted]": "[Det här meddelandet kunde inte dekrypteras]",
+  "This order has been cancelled": "Den här ordern har avbrutits"
 }

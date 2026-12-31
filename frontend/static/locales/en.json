@@ -1327,5 +1327,6 @@
   "The order is cancelled as soon as your counterpart accepts.": "The order is cancelled as soon as your counterpart accepts.",
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.",
   "Options": "Options",
-  "[This message could not be decrypted]": "[This message could not be decrypted]"
+  "[This message could not be decrypted]": "[This message could not be decrypted]",
+  "This order has been cancelled": "This order has been cancelled"
 }

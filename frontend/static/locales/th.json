@@ -1180,5 +1180,6 @@
   "The order is cancelled as soon as your counterpart accepts.": "คำสั่งซื้อขายจะถูกยกเลิกทันทีที่คู่ค้าของคุณยอมรับ",
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "การชำระเงินถูกระบุว่าส่งแล้ว จึงไม่สามารถยกเลิกคำสั่งซื้อขายโดยความยินยอมร่วมกันได้อีก หากมีปัญหา ให้คุยกันในแชทหรือเปิดข้อพิพาท",
   "Options": "ตัวเลือก",
-  "[This message could not be decrypted]": "[ไม่สามารถถอดรหัสข้อความนี้ได้]"
+  "[This message could not be decrypted]": "[ไม่สามารถถอดรหัสข้อความนี้ได้]",
+  "This order has been cancelled": "คำสั่งซื้อขายนี้ถูกยกเลิกแล้ว"
 }

@@ -1180,5 +1180,6 @@
   "The order is cancelled as soon as your counterpart accepts.": "Objednávka se zruší, jakmile protistrana souhlasí.",
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Platba je označena jako odeslaná, takže objednávku už nelze zrušit vzájemnou dohodou. Pokud se něco pokazilo, domluvte se v chatu nebo otevřete spor.",
   "Options": "Možnosti",
-  "[This message could not be decrypted]": "[Tuto zprávu se nepodařilo dešifrovat]"
+  "[This message could not be decrypted]": "[Tuto zprávu se nepodařilo dešifrovat]",
+  "This order has been cancelled": "Tato objednávka byla zrušena"
 }

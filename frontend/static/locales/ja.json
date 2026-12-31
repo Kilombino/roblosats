@@ -1180,5 +1180,6 @@
   "The order is cancelled as soon as your counterpart accepts.": "相手が承認するとすぐに注文はキャンセルされます。",
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "支払いが送信済みになっているため、この注文は合意によるキャンセルができなくなりました。問題があればチャットで話し合うか、紛争を開いてください。",
   "Options": "オプション",
-  "[This message could not be decrypted]": "[このメッセージを復号できませんでした]"
+  "[This message could not be decrypted]": "[このメッセージを復号できませんでした]",
+  "This order has been cancelled": "この注文はキャンセルされました"
 }

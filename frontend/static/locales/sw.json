@@ -1180,5 +1180,6 @@
   "The order is cancelled as soon as your counterpart accepts.": "Agizo litaghairiwa mara tu mwenzako atakapokubali.",
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Malipo yamewekwa alama kuwa yametumwa, kwa hiyo agizo haliwezi tena kughairiwa kwa makubaliano. Kama kuna tatizo, ongeeni kwenye gumzo au fungua mgogoro.",
   "Options": "Chaguo",
-  "[This message could not be decrypted]": "[Ujumbe huu haukuweza kusimbuliwa]"
+  "[This message could not be decrypted]": "[Ujumbe huu haukuweza kusimbuliwa]",
+  "This order has been cancelled": "Agizo hili limeghairiwa"
 }

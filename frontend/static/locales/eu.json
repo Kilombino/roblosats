@@ -1180,5 +1180,6 @@
   "The order is cancelled as soon as your counterpart accepts.": "Agindua ezeztatu egingo da zure kontrako aldeak onartu bezain laster.",
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Ordainketa bidalitzat markatuta dago; beraz, agindua ezin da adostasunez ezeztatu. Zerbait gaizki joan bada, hitz egin txatean edo ireki gatazka bat.",
   "Options": "Aukerak",
-  "[This message could not be decrypted]": "[Ezin izan da mezu hau deszifratu]"
+  "[This message could not be decrypted]": "[Ezin izan da mezu hau deszifratu]",
+  "This order has been cancelled": "Agindu hau ezeztatu egin da"
 }

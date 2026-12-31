@@ -1181,5 +1181,6 @@
   "The order is cancelled as soon as your counterpart accepts.": "A ordem é cancelada assim que a sua contraparte aceitar.",
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "O pagamento está marcado como enviado, por isso a ordem já não pode ser cancelada de comum acordo. Se algo correu mal, falem no chat ou abra uma disputa.",
   "Options": "Opções",
-  "[This message could not be decrypted]": "[Não foi possível decifrar esta mensagem]"
+  "[This message could not be decrypted]": "[Não foi possível decifrar esta mensagem]",
+  "This order has been cancelled": "Esta ordem foi cancelada"
 }

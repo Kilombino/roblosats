@@ -1180,5 +1180,6 @@
   "The order is cancelled as soon as your counterpart accepts.": "Ордер будет отменён, как только контрагент согласится.",
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Платёж отмечен как отправленный, поэтому ордер больше нельзя отменить по взаимному согласию. Если что-то пошло не так, обсудите это в чате или откройте спор.",
   "Options": "Параметры",
-  "[This message could not be decrypted]": "[Не удалось расшифровать это сообщение]"
+  "[This message could not be decrypted]": "[Не удалось расшифровать это сообщение]",
+  "This order has been cancelled": "Этот ордер был отменён"
 }
