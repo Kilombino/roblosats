@@ -31,6 +31,14 @@ describe('actionNeeded (0.9.4)', () => {
     expect(actionNeeded({ status: 9, ...seller, pending_cancel: true })).toBe(
       'Your counterpart asked to cancel by agreement: accept it or keep trading',
     );
+    // 0.9.20: the coordinator cancels by agreement in 8 and 9 only; in 10 the usual step
+    expect(actionNeeded({ status: 8, ...seller, pending_cancel: true })).toBe(
+      'Your counterpart asked to cancel by agreement: accept it or keep trading',
+    );
+    expect(actionNeeded({ status: 10, ...seller, pending_cancel: true })).toBe(
+      'Check your account: confirm only when the money has arrived',
+    );
+    expect(actionNeeded({ status: 10, ...buyer, pending_cancel: true })).toBeNull();
     expect(actionNeeded({ status: 11, statement_submitted: false })).toBe(
       'Send your dispute statement',
     );

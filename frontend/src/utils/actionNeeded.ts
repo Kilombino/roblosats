@@ -51,7 +51,9 @@ export const actionNeeded = (o: ActionOrder | null | undefined): string | null =
   if (onchain && o.bond_status_code === BOND_SIGN && (st === 0 || st === 1 || st === 3))
     return 'Keep this order open: your app has to sign';
 
-  if (o.pending_cancel && [8, 9, 10].includes(st))
+  // 0.9.20: only while the coordinator can still cancel by agreement (8, 9). In 10 the fiat is
+  // marked as sent and a cancel request is refused (error 1021): the step there is the usual one.
+  if (o.pending_cancel && [8, 9].includes(st))
     return 'Your counterpart asked to cancel by agreement: accept it or keep trading';
 
   switch (st) {

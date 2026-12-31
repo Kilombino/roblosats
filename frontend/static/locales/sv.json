@@ -1174,5 +1174,11 @@
   "Only bonds and funding addresses can be recovered on Spamchain": "Only bonds and funding addresses can be recovered on Spamchain",
   "This coordinator takes ranges between {{min}} and {{max}}.": "This coordinator takes ranges between {{min}} and {{max}}.",
   "The maximum must be larger than the minimum.": "The maximum must be larger than the minimum.",
-  "The maximum must be between {{low}} and {{high}} times the minimum.": "The maximum must be between {{low}} and {{high}} times the minimum."
+  "The maximum must be between {{low}} and {{high}} times the minimum.": "The maximum must be between {{low}} and {{high}} times the minimum.",
+  "Accept cancellation": "Godkänn avbokningen",
+  "Keep trading": "Fortsätt handla",
+  "The order is cancelled as soon as your counterpart accepts.": "Ordern avbryts så snart din motpart godkänner.",
+  "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Betalningen är markerad som skickad, så ordern kan inte längre avbrytas i samförstånd. Om något har gått fel, prata i chatten eller öppna en tvist.",
+  "Options": "Alternativ",
+  "[This message could not be decrypted]": "[Det här meddelandet kunde inte dekrypteras]"
 }

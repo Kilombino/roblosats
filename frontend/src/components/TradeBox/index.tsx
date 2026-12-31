@@ -38,6 +38,7 @@ import { rememberMyAddress } from '../../utils/myAddresses';
 import { type Order } from '../../models';
 import { type EncryptedChatMessage } from './EncryptedChat';
 import CollabCancelAlert from './CollabCancelAlert';
+import { isKeptTrading } from '../../utils/collabCancel';
 import ActionNeededBanner from './ActionNeededBanner';
 import { type ActionOrder } from '../../utils/actionNeeded';
 import FinalSummary, { type FinalSummaryData } from '../FinalSummary';
@@ -151,6 +152,8 @@ const TradeBox = ({ currentOrder }: TradeBoxProps): React.JSX.Element => {
   // Buttons and Dialogs
   const [loadingButtons, setLoadingButtons] = useState<loadingButtonsProps>(noLoadingButtons);
   const [open, setOpen] = useState<OpenDialogProps>(closeAll);
+  // 0.9.20: "Keep trading" in the collaborative cancel alert re-renders the banner below
+  const [, setKeptTradingAt] = useState<number>(0);
   const [lastOrderStatus, setLastOrderStatus] = useState<number>(-1);
 
   // Forms
@@ -898,7 +901,15 @@ const TradeBox = ({ currentOrder }: TradeBoxProps): React.JSX.Element => {
         }}
         onConfirmClick={confirmFiatReceived}
       />
-      <CollabCancelAlert order={currentOrder ?? null} />
+      <CollabCancelAlert
+        order={currentOrder ?? null}
+        onAcceptCancel={() => {
+          setOpen({ ...closeAll, confirmCollabCancel: true });
+        }}
+        onKeepTrading={() => {
+          setKeptTradingAt(Date.now());
+        }}
+      />
       <Grid
         container
         spacing={0}
@@ -922,7 +933,11 @@ const TradeBox = ({ currentOrder }: TradeBoxProps): React.JSX.Element => {
 
         <Grid sx={{ width: '100%', mt: 1 }}>
           <ActionNeededBanner
-            order={currentOrder as unknown as ActionOrder | undefined}
+            order={
+              (currentOrder && isKeptTrading(currentOrder)
+                ? { ...currentOrder, pending_cancel: false }
+                : currentOrder) as unknown as ActionOrder | undefined
+            }
             alerts={settings.actionAlerts}
           />
         </Grid>

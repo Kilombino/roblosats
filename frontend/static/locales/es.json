@@ -1335,5 +1335,11 @@
   "Also on": "También en",
   "This coordinator takes ranges between {{min}} and {{max}}.": "Este coordinador acepta rangos entre {{min}} y {{max}}.",
   "The maximum must be larger than the minimum.": "El máximo tiene que ser mayor que el mínimo.",
-  "The maximum must be between {{low}} and {{high}} times the minimum.": "El máximo tiene que estar entre {{low}} y {{high}} veces el mínimo."
+  "The maximum must be between {{low}} and {{high}} times the minimum.": "El máximo tiene que estar entre {{low}} y {{high}} veces el mínimo.",
+  "Accept cancellation": "Aceptar la cancelación",
+  "Keep trading": "Seguir con el intercambio",
+  "The order is cancelled as soon as your counterpart accepts.": "La orden se cancela en cuanto tu contraparte lo acepte.",
+  "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "El pago está marcado como enviado, así que la orden ya no se puede cancelar de mutuo acuerdo. Si algo ha ido mal, habladlo en el chat o abre una disputa.",
+  "Options": "Opciones",
+  "[This message could not be decrypted]": "[No se ha podido descifrar este mensaje]"
 }

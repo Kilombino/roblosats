@@ -1174,5 +1174,11 @@
   "Only bonds and funding addresses can be recovered on Spamchain": "Only bonds and funding addresses can be recovered on Spamchain",
   "This coordinator takes ranges between {{min}} and {{max}}.": "This coordinator takes ranges between {{min}} and {{max}}.",
   "The maximum must be larger than the minimum.": "The maximum must be larger than the minimum.",
-  "The maximum must be between {{low}} and {{high}} times the minimum.": "The maximum must be between {{low}} and {{high}} times the minimum."
+  "The maximum must be between {{low}} and {{high}} times the minimum.": "The maximum must be between {{low}} and {{high}} times the minimum.",
+  "Accept cancellation": "キャンセルを承認",
+  "Keep trading": "取引を続ける",
+  "The order is cancelled as soon as your counterpart accepts.": "相手が承認するとすぐに注文はキャンセルされます。",
+  "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "支払いが送信済みになっているため、この注文は合意によるキャンセルができなくなりました。問題があればチャットで話し合うか、紛争を開いてください。",
+  "Options": "オプション",
+  "[This message could not be decrypted]": "[このメッセージを復号できませんでした]"
 }

@@ -84,7 +84,7 @@ export default defineConfig([globalIgnores(["**/index.js", "**/PaymentMethods/Ic
 }, {
     // Test files are excluded from tsconfig.json — disable TypeScript project-aware
     // rules so @typescript-eslint/parser does not error on "file not found in project".
-    files: ["**/*.test.ts", "**/*.spec.ts"],
+    files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts"],
     languageOptions: {
         parserOptions: {
             project: false,

@@ -1175,5 +1175,11 @@
   "Only bonds and funding addresses can be recovered on Spamchain": "Only bonds and funding addresses can be recovered on Spamchain",
   "This coordinator takes ranges between {{min}} and {{max}}.": "This coordinator takes ranges between {{min}} and {{max}}.",
   "The maximum must be larger than the minimum.": "The maximum must be larger than the minimum.",
-  "The maximum must be between {{low}} and {{high}} times the minimum.": "The maximum must be between {{low}} and {{high}} times the minimum."
+  "The maximum must be between {{low}} and {{high}} times the minimum.": "The maximum must be between {{low}} and {{high}} times the minimum.",
+  "Accept cancellation": "Accepter l'annulation",
+  "Keep trading": "Continuer l'échange",
+  "The order is cancelled as soon as your counterpart accepts.": "L'ordre est annulé dès que votre contrepartie accepte.",
+  "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Le paiement est marqué comme envoyé : l'ordre ne peut plus être annulé d'un commun accord. En cas de problème, parlez-en dans le chat ou ouvrez un litige.",
+  "Options": "Options",
+  "[This message could not be decrypted]": "[Impossible de déchiffrer ce message]"
 }

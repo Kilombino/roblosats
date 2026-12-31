@@ -207,7 +207,14 @@ export const ChatPrompt = ({
 
       <Grid
         direction='row'
-        sx={{ width: '100%', display: 'flex', justifyContent: 'space-around', mt: 2.5 }}
+        sx={{
+          width: '100%',
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 1,
+          justifyContent: 'space-around',
+          mt: 2.5,
+        }}
       >
         <Button
           size='large'
@@ -215,8 +222,10 @@ export const ChatPrompt = ({
           variant='outlined'
           aria-label='open options'
           onClick={() => setOpenOrderOptions(true)}
+          startIcon={<MoreHoriz />}
+          data-testid='order-options-button'
         >
-          <MoreHoriz />
+          {t('Options')}
         </Button>
         {sentButton ? (
           <LoadingButton

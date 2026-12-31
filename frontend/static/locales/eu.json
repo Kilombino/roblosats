@@ -1174,5 +1174,11 @@
   "Only bonds and funding addresses can be recovered on Spamchain": "Only bonds and funding addresses can be recovered on Spamchain",
   "This coordinator takes ranges between {{min}} and {{max}}.": "This coordinator takes ranges between {{min}} and {{max}}.",
   "The maximum must be larger than the minimum.": "The maximum must be larger than the minimum.",
-  "The maximum must be between {{low}} and {{high}} times the minimum.": "The maximum must be between {{low}} and {{high}} times the minimum."
+  "The maximum must be between {{low}} and {{high}} times the minimum.": "The maximum must be between {{low}} and {{high}} times the minimum.",
+  "Accept cancellation": "Ezeztatzea onartu",
+  "Keep trading": "Trukearekin jarraitu",
+  "The order is cancelled as soon as your counterpart accepts.": "Agindua ezeztatu egingo da zure kontrako aldeak onartu bezain laster.",
+  "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Ordainketa bidalitzat markatuta dago; beraz, agindua ezin da adostasunez ezeztatu. Zerbait gaizki joan bada, hitz egin txatean edo ireki gatazka bat.",
+  "Options": "Aukerak",
+  "[This message could not be decrypted]": "[Ezin izan da mezu hau deszifratu]"
 }
