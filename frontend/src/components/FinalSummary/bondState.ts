@@ -32,7 +32,10 @@ export const rewardReasonKey = (reason: string): string => {
 export const EXPLORER_TX = 'https://mempool.kilombino.com/tx/';
 // Kilowallet: its own BTC explorer (its settings), when it says one.
 export const hostExplorer = (): string | null => {
-  const e = (window as any).AndroidAppRobosats?.hostExplorer?.() ?? '';
+  if (typeof window === 'undefined') return null;
+  const bridge = (window as unknown as { AndroidAppRobosats?: { hostExplorer?: () => string } })
+    .AndroidAppRobosats;
+  const e = bridge?.hostExplorer?.() ?? '';
   return /^https?:\/\/[^\s]+$/.test(e) ? e.replace(/\/+$/, '') : null;
 };
 export const explorerTxUrl = (txid: string): string => {
