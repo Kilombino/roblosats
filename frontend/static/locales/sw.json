@@ -1181,5 +1181,9 @@
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Malipo yamewekwa alama kuwa yametumwa, kwa hiyo agizo haliwezi tena kughairiwa kwa makubaliano. Kama kuna tatizo, ongeeni kwenye gumzo au fungua mgogoro.",
   "Options": "Chaguo",
   "[This message could not be decrypted]": "[Ujumbe huu haukuweza kusimbuliwa]",
-  "This order has been cancelled": "Agizo hili limeghairiwa"
+  "This order has been cancelled": "Agizo hili limeghairiwa",
+  "Do NOT accept if you have already sent the payment: you would lose it.": "USIKUBALI kama tayari umetuma malipo: utayapoteza.",
+  "Accept only if you have checked that no payment arrived.": "Kubali tu kama umethibitisha kuwa hakuna malipo yaliyofika.",
+  "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "Kama tayari umetuma malipo, usighairi: utayapoteza. Ongeeni kwenye gumzo au fungua mgogoro.",
+  "Ask only if no payment has arrived to your account.": "Omba tu kama hakuna malipo yaliyofika kwenye akaunti yako."
 }

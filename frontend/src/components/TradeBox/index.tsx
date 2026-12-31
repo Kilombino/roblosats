@@ -874,6 +874,7 @@ const TradeBox = ({ currentOrder }: TradeBoxProps): React.JSX.Element => {
         onCollabCancelClick={cancel}
         loading={loadingButtons.cancel}
         peerAskedCancel={currentOrder?.pending_cancel ?? false}
+        isBuyer={currentOrder?.is_buyer ?? false}
       />
       <ConfirmFiatSentDialog
         open={open.confirmFiatSent}

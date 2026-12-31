@@ -14,6 +14,8 @@ export interface CollabCancelOrder {
   status: number;
   pending_cancel?: boolean;
   asked_for_cancel?: boolean;
+  /** the buyer pressed "Confirm sent" (also true right after it, before the status catches up) */
+  is_fiat_sent?: boolean;
 }
 
 export type CollabCancelKind =
@@ -29,6 +31,9 @@ export const COLLAB_CANCEL_STATUSES = [8, 9];
 
 export const collabCancelKind = (o: CollabCancelOrder | null | undefined): CollabCancelKind => {
   if (!o) return null;
+  // 0.9.21: once the buyer confirmed the payment as sent, never offer to accept a cancellation
+  if (o.is_fiat_sent === true)
+    return o.pending_cancel === true || o.asked_for_cancel === true ? 'too_late' : null;
   if (COLLAB_CANCEL_STATUSES.includes(o.status)) {
     if (o.pending_cancel === true) return 'peer_asked';
     if (o.asked_for_cancel === true) return 'you_asked';
@@ -47,7 +52,7 @@ export const collabCancelKind = (o: CollabCancelOrder | null | undefined): Colla
 export const collabCancelAction = (
   o: CollabCancelOrder | null | undefined,
 ): 'ask' | 'asked' | null => {
-  if (!o || o.status !== 9) return null;
+  if (!o || o.status !== 9 || o.is_fiat_sent === true) return null;
   if (o.pending_cancel === true) return null;
   if (o.asked_for_cancel === true) return 'asked';
   return 'ask';

@@ -1182,5 +1182,9 @@
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Die Zahlung ist als gesendet markiert, daher kann die Order nicht mehr gemeinsam abgebrochen werden. Wenn etwas schiefgelaufen ist, klärt es im Chat oder eröffne einen Streitfall.",
   "Options": "Optionen",
   "[This message could not be decrypted]": "[Diese Nachricht konnte nicht entschlüsselt werden]",
-  "This order has been cancelled": "Diese Order wurde abgebrochen"
+  "This order has been cancelled": "Diese Order wurde abgebrochen",
+  "Do NOT accept if you have already sent the payment: you would lose it.": "NICHT annehmen, wenn du die Zahlung schon gesendet hast: du würdest sie verlieren.",
+  "Accept only if you have checked that no payment arrived.": "Nur annehmen, wenn du geprüft hast, dass keine Zahlung eingegangen ist.",
+  "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "Wenn du die Zahlung schon gesendet hast, nicht abbrechen: du würdest sie verlieren. Klärt es im Chat oder eröffne einen Streitfall.",
+  "Ask only if no payment has arrived to your account.": "Nur anfragen, wenn keine Zahlung auf deinem Konto eingegangen ist."
 }

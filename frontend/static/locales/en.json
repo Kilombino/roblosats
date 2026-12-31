@@ -1328,5 +1328,9 @@
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.",
   "Options": "Options",
   "[This message could not be decrypted]": "[This message could not be decrypted]",
-  "This order has been cancelled": "This order has been cancelled"
+  "This order has been cancelled": "This order has been cancelled",
+  "Do NOT accept if you have already sent the payment: you would lose it.": "Do NOT accept if you have already sent the payment: you would lose it.",
+  "Accept only if you have checked that no payment arrived.": "Accept only if you have checked that no payment arrived.",
+  "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.",
+  "Ask only if no payment has arrived to your account.": "Ask only if no payment has arrived to your account."
 }

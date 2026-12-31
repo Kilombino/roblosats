@@ -1181,5 +1181,9 @@
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Betalningen är markerad som skickad, så ordern kan inte längre avbrytas i samförstånd. Om något har gått fel, prata i chatten eller öppna en tvist.",
   "Options": "Alternativ",
   "[This message could not be decrypted]": "[Det här meddelandet kunde inte dekrypteras]",
-  "This order has been cancelled": "Den här ordern har avbrutits"
+  "This order has been cancelled": "Den här ordern har avbrutits",
+  "Do NOT accept if you have already sent the payment: you would lose it.": "Godkänn INTE om du redan har skickat betalningen: du skulle förlora den.",
+  "Accept only if you have checked that no payment arrived.": "Godkänn bara om du har kontrollerat att ingen betalning har kommit.",
+  "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "Om du redan har skickat betalningen, avbryt inte: du skulle förlora den. Prata i chatten eller öppna en tvist.",
+  "Ask only if no payment has arrived to your account.": "Be bara om det om ingen betalning har kommit till ditt konto."
 }

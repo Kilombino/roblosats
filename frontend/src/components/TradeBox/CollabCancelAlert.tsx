@@ -31,20 +31,11 @@ const CollabCancelAlert = ({
           nickname: order.is_maker ? order.taker_nick : order.maker_nick,
         })}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
+          {/* 0.9.21: keep trading is the prominent choice; accepting is never the default */}
           <Button
             size='small'
             variant='contained'
-            color='secondary'
-            startIcon={<Handshake />}
-            onClick={onAcceptCancel}
-            data-testid='collab-cancel-accept'
-          >
-            {t('Accept cancellation')}
-          </Button>
-          <Button
-            size='small'
-            variant='outlined'
-            color='inherit'
+            color='primary'
             onClick={() => {
               keepTrading(order);
               onKeepTrading?.();
@@ -52,6 +43,16 @@ const CollabCancelAlert = ({
             data-testid='collab-cancel-keep'
           >
             {t('Keep trading')}
+          </Button>
+          <Button
+            size='small'
+            variant='outlined'
+            color='warning'
+            startIcon={<Handshake />}
+            onClick={onAcceptCancel}
+            data-testid='collab-cancel-accept'
+          >
+            {t('Accept cancellation')}
           </Button>
         </Box>
       </Alert>

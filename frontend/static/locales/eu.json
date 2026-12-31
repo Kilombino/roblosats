@@ -1181,5 +1181,9 @@
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Ordainketa bidalitzat markatuta dago; beraz, agindua ezin da adostasunez ezeztatu. Zerbait gaizki joan bada, hitz egin txatean edo ireki gatazka bat.",
   "Options": "Aukerak",
   "[This message could not be decrypted]": "[Ezin izan da mezu hau deszifratu]",
-  "This order has been cancelled": "Agindu hau ezeztatu egin da"
+  "This order has been cancelled": "Agindu hau ezeztatu egin da",
+  "Do NOT accept if you have already sent the payment: you would lose it.": "EZ onartu ordainketa bidali baduzu: galdu egingo zenuke.",
+  "Accept only if you have checked that no payment arrived.": "Onartu ordainketarik iritsi ez dela egiaztatu baduzu bakarrik.",
+  "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "Ordainketa bidali baduzu, ez ezeztatu: galdu egingo zenuke. Hitz egin txatean edo ireki gatazka bat.",
+  "Ask only if no payment has arrived to your account.": "Eskatu zure kontura ordainketarik iritsi ez bada bakarrik."
 }

@@ -1181,5 +1181,9 @@
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Платёж отмечен как отправленный, поэтому ордер больше нельзя отменить по взаимному согласию. Если что-то пошло не так, обсудите это в чате или откройте спор.",
   "Options": "Параметры",
   "[This message could not be decrypted]": "[Не удалось расшифровать это сообщение]",
-  "This order has been cancelled": "Этот ордер был отменён"
+  "This order has been cancelled": "Этот ордер был отменён",
+  "Do NOT accept if you have already sent the payment: you would lose it.": "НЕ принимайте, если вы уже отправили платёж: вы его потеряете.",
+  "Accept only if you have checked that no payment arrived.": "Принимайте, только если проверили, что платёж не поступал.",
+  "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "Если вы уже отправили платёж, не отменяйте: вы его потеряете. Обсудите в чате или откройте спор.",
+  "Ask only if no payment has arrived to your account.": "Просите, только если на ваш счёт не поступал платёж."
 }

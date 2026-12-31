@@ -1342,5 +1342,9 @@
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "El pagament està marcat com a enviat, així que l'ordre ja no es pot cancel·lar de mutu acord. Si alguna cosa ha anat malament, parleu-ne al xat o obre una disputa.",
   "Options": "Opcions",
   "[This message could not be decrypted]": "[No s'ha pogut desxifrar aquest missatge]",
-  "This order has been cancelled": "Aquesta ordre ha estat cancel·lada"
+  "This order has been cancelled": "Aquesta ordre ha estat cancel·lada",
+  "Do NOT accept if you have already sent the payment: you would lose it.": "NO acceptis si ja has enviat el pagament: el perdries.",
+  "Accept only if you have checked that no payment arrived.": "Accepta només si has comprovat que no ha arribat cap pagament.",
+  "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "Si ja has enviat el pagament, no cancel·lis: el perdries. Parleu-ne al xat o obre una disputa.",
+  "Ask only if no payment has arrived to your account.": "Demana-ho només si no ha arribat cap pagament al teu compte."
 }

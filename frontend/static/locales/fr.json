@@ -1182,5 +1182,9 @@
   "The payment is marked as sent, so the order can no longer be cancelled by agreement. If something went wrong, talk in the chat or open a dispute.": "Le paiement est marqué comme envoyé : l'ordre ne peut plus être annulé d'un commun accord. En cas de problème, parlez-en dans le chat ou ouvrez un litige.",
   "Options": "Options",
   "[This message could not be decrypted]": "[Impossible de déchiffrer ce message]",
-  "This order has been cancelled": "Cet ordre a été annulé"
+  "This order has been cancelled": "Cet ordre a été annulé",
+  "Do NOT accept if you have already sent the payment: you would lose it.": "N'acceptez PAS si vous avez déjà envoyé le paiement : vous le perdriez.",
+  "Accept only if you have checked that no payment arrived.": "N'acceptez que si vous avez vérifié qu'aucun paiement n'est arrivé.",
+  "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "Si vous avez déjà envoyé le paiement, n'annulez pas : vous le perdriez. Parlez-en dans le chat ou ouvrez un litige.",
+  "Ask only if no payment has arrived to your account.": "Ne demandez que si aucun paiement n'est arrivé sur votre compte."
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import CollabCancelAlert from '../CollabCancelAlert';
+import { ConfirmCollabCancelDialog } from '../Dialogs/ConfirmCollabCancel';
 import {
   collabCancelAction,
   collabCancelKind,
@@ -118,5 +119,65 @@ describe('collaborative cancel: what the order page offers', () => {
     expect(collabCancelAction({ status: 10, asked_for_cancel: true })).toBeNull();
     expect(collabCancelAction({ status: 8 })).toBeNull();
     expect(collabCancelAction(null)).toBeNull();
+  });
+
+  it('0.9.21: after "Confirm sent" accepting is never offered, even before the status updates', () => {
+    expect(collabCancelKind({ status: 9, pending_cancel: true, is_fiat_sent: true })).toBe(
+      'too_late',
+    );
+    expect(collabCancelAction({ status: 9, is_fiat_sent: true })).toBeNull();
+    const html = renderToStaticMarkup(
+      <CollabCancelAlert order={order({ pending_cancel: true, is_fiat_sent: true })} />,
+    );
+    expect(html).not.toContain('Accept cancellation');
+  });
+
+  it('0.9.21: keep trading comes first and accepting is not the primary action', () => {
+    const el = CollabCancelAlert({ order: order({ pending_cancel: true }) });
+    const props: Array<{ 'data-testid'?: string; variant?: string; color?: string }> = [];
+    const walk = (n: unknown): void => {
+      if (Array.isArray(n)) n.forEach(walk);
+      else if (React.isValidElement(n)) {
+        const p = n.props as { 'data-testid'?: string; children?: unknown };
+        if (
+          p['data-testid']?.startsWith('collab-cancel-') &&
+          p['data-testid'] !== 'collab-cancel-alert'
+        )
+          props.push(p as never);
+        walk(p.children);
+      }
+    };
+    walk(el);
+    expect(props.map((p) => p['data-testid'])).toEqual([
+      'collab-cancel-keep',
+      'collab-cancel-accept',
+    ]);
+    expect(props[1].variant).toBe('outlined');
+    expect(props[1].color).toBe('warning');
+    expect(props[0].variant).toBe('contained');
+  });
+
+  it.each([
+    [true, true, 'Do NOT accept if you have already sent the payment: you would lose it.'],
+    [true, false, 'Accept only if you have checked that no payment arrived.'],
+    [false, true, 'If you have already sent the payment, do not cancel'],
+    [false, false, 'Ask only if no payment has arrived to your account.'],
+  ])('0.9.21: the dialog warns by role (peer asked %s, buyer %s)', (peer, buyer, text) => {
+    const el = ConfirmCollabCancelDialog({
+      open: true,
+      loading: false,
+      onClose: () => {},
+      onCollabCancelClick: () => {},
+      peerAskedCancel: peer,
+      isBuyer: buyer,
+    });
+    const found: string[] = [];
+    const walk = (n: unknown): void => {
+      if (typeof n === 'string') found.push(n);
+      else if (Array.isArray(n)) n.forEach(walk);
+      else if (React.isValidElement(n)) walk((n.props as { children?: unknown }).children);
+    };
+    walk(el);
+    expect(found.join(' ')).toContain(text);
   });
 });
