@@ -166,6 +166,33 @@ class SatOrderApi(FixedPriceApi, SatOrderBase):
         self.assertEqual((res.data["exchange_min_amount"], res.data["exchange_max_amount"]), ("15", "45"))
         self.assertEqual(res.data["satoshis_now"], 90_000)
 
+    def test_taker_page_shows_the_amount_being_taken(self):
+        """A taker of a range order sees the sats it takes, not the order's maximum, until its
+        bond locks (order 75 showed "You send … 49,914,975 Sats" while taking 30M of 5M–50M)."""
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        from api.views import OrderView
+
+        o = self.sat_order(Decimal("40000"), rng=(30_000, 90_000))
+        o.last_satoshis = 90_000
+        o.save(update_fields=["last_satoshis"])
+        taker = _user()
+        Logics.take(o, taker, amount=40_000)
+        o.refresh_from_db()
+        self.assertLess(o.status, Order.Status.WF2)
+        req = APIRequestFactory().get(f"/api/order/?order_id={o.id}")
+        force_authenticate(req, user=taker)
+        bond = (True, {"bond_invoice": "lnbcrt1", "bond_satoshis": 1_200})
+        with patch("api.views.Logics.gen_taker_hold_invoice", return_value=bond):
+            res = OrderView.as_view({"get": "get"})(req)
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual(res.data["satoshis_now"], 40_000)
+        # the maker still sees the order's own figure
+        req = APIRequestFactory().get(f"/api/order/?order_id={o.id}")
+        force_authenticate(req, user=o.maker)
+        res = OrderView.as_view({"get": "get"})(req)
+        self.assertEqual(res.data["satoshis_now"], 90_000)
+
     def test_book_shows_what_is_paid_and_the_sats(self):
         from api.views import BookView
 

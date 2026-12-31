@@ -487,7 +487,10 @@ class OrderView(viewsets.ViewSet):
         data["longitude"] = order.longitude
         data["is_disputed"] = order.is_disputed
         data["ur_nick"] = request.user.username
-        data["satoshis_now"] = order.last_satoshis
+        # Before the taker's bond locks, a taker of a range order sees what it is taking (step 4:
+        # satoshis_now for its take's amount); last_satoshis is the order's own (its maximum).
+        if not (take_order.exists() and order.status < Order.Status.WF2):
+            data["satoshis_now"] = order.last_satoshis
         if order.spamcoin_sats is not None:
             data["spamcoin_sats"] = order.spamcoin_sats
 
