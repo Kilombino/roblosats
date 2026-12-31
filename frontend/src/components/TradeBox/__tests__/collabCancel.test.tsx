@@ -2,6 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import CollabCancelAlert from '../CollabCancelAlert';
 import {
+  collabCancelAction,
   collabCancelKind,
   isKeptTrading,
   keepTrading,
@@ -107,5 +108,15 @@ describe('collaborative cancel: what the order page offers', () => {
   it('nothing pending: nothing shown', () => {
     expect(renderToStaticMarkup(<CollabCancelAlert order={order({})} />)).toBe('');
     expect(renderToStaticMarkup(<CollabCancelAlert order={null} />)).toBe('');
+  });
+
+  it('0.9.21: the chat offers asking for it in status 9 only, or says it was asked', () => {
+    expect(collabCancelAction({ status: 9 })).toBe('ask');
+    expect(collabCancelAction({ status: 9, asked_for_cancel: true })).toBe('asked');
+    expect(collabCancelAction({ status: 9, pending_cancel: true })).toBeNull();
+    expect(collabCancelAction({ status: 10 })).toBeNull();
+    expect(collabCancelAction({ status: 10, asked_for_cancel: true })).toBeNull();
+    expect(collabCancelAction({ status: 8 })).toBeNull();
+    expect(collabCancelAction(null)).toBeNull();
   });
 });

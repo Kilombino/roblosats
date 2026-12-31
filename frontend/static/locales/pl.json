@@ -724,7 +724,7 @@
   "#80": "Phrases in components/TradeBox/Prompts/Chat.tsx",
   "Audit Chat": "Audit Chat",
   "Beware scams": "Uważaj na oszustwa",
-  "Collaborative Cancel": "Wspólna Anulowanie",
+  "Collaborative Cancel": "Wspólne anulowanie",
   "Confirm {{amount}} {{currencyCode}} received": "Potwierdź otrzymanie {{amount}} {{currencyCode}}",
   "Confirm {{amount}} {{currencyCode}} sent": "Potwierdź wysłanie {{amount}} {{currencyCode}}",
   "Export": "Eksportuj",

@@ -26,6 +26,7 @@ import { MoreHoriz, Key, Handshake, Balance } from '@mui/icons-material';
 import AuditPGPDialog from '../../Dialogs/AuditPGP';
 import { ExportIcon } from '../../Icons';
 import { UseAppStoreType, AppContext } from '../../../contexts/AppContext';
+import { collabCancelAction } from '../../../utils/collabCancel';
 
 interface ChatPromptProps {
   order: Order;
@@ -227,6 +228,28 @@ export const ChatPrompt = ({
         >
           {t('Options')}
         </Button>
+        {collabCancelAction(order) === 'ask' ? (
+          <Button
+            size='large'
+            color='secondary'
+            variant='outlined'
+            startIcon={<Handshake />}
+            onClick={onClickCollabCancel}
+            data-testid='collab-cancel-ask'
+          >
+            {t('Collaborative Cancel')}
+          </Button>
+        ) : null}
+        {collabCancelAction(order) === 'asked' ? (
+          <Typography
+            variant='body2'
+            color='text.secondary'
+            sx={{ alignSelf: 'center' }}
+            data-testid='collab-cancel-asked'
+          >
+            {t('You asked for a collaborative cancellation')}
+          </Typography>
+        ) : null}
         {sentButton ? (
           <LoadingButton
             loading={loadingSent}

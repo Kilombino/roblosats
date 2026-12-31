@@ -39,6 +39,20 @@ export const collabCancelKind = (o: CollabCancelOrder | null | undefined): Colla
   return null;
 };
 
+/**
+ * 0.9.21: what the chat's button row offers about it. 'ask' = the "Collaborative cancel" button
+ * (status 9 only: in 10 the coordinator refuses), 'asked' = this robot's request is pending,
+ * null = nothing (the counterpart asked: the alert above has the buttons).
+ */
+export const collabCancelAction = (
+  o: CollabCancelOrder | null | undefined,
+): 'ask' | 'asked' | null => {
+  if (!o || o.status !== 9) return null;
+  if (o.pending_cancel === true) return null;
+  if (o.asked_for_cancel === true) return 'asked';
+  return 'ask';
+};
+
 /** "Keep trading" hides the counterpart's request on this device, for the whole session. */
 const keptTrading = new Set<string>();
 
