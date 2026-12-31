@@ -21,6 +21,7 @@ import { AttachFile, Send } from '@mui/icons-material';
 import PrivacyWarningDialog from '../PrivacyWarningDialog';
 import { ParsedFileMessage, parseImageMetadataJson } from '../../../../utils/nip17File';
 import { playSound } from '../../../../utils/sound';
+import { ApiChatTracker, nextOffset } from '../../../../utils/apiChat';
 
 interface ChatApiResponse {
   peer_connected?: boolean;
@@ -96,6 +97,9 @@ const EncryptedApiChat: React.FC<Props> = ({
   const [privacyWarningOpen, setPrivacyWarningOpen] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastIndexRef = useRef<number>(lastIndex);
+  // 0.9.20: each server message is decrypted once (see utils/apiChat), and polls do not overlap
+  const trackerRef = useRef<ApiChatTracker>(new ApiChatTracker());
+  const pollingRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (messages.length > messageCount) {
@@ -106,9 +110,16 @@ const EncryptedApiChat: React.FC<Props> = ({
 
   useEffect(() => {
     if (serverMessages.length > 0 && peerPubKey !== undefined) {
-      serverMessages.forEach(onMessage);
+      trackerRef.current.pending(serverMessages).forEach(onMessage);
     }
   }, [serverMessages, peerPubKey]);
+
+  useEffect(() => {
+    // messages already in the list (kept by the trade box) are not decrypted again
+    messages.forEach((m) => {
+      trackerRef.current.markDone(m.index);
+    });
+  }, [messages]);
 
   useEffect(() => {
     lastIndexRef.current = lastIndex;
@@ -132,6 +143,8 @@ const EncryptedApiChat: React.FC<Props> = ({
 
     const url = federation.getCoordinator(shortAlias)?.url ?? '';
     if (!url) return;
+    if (pollingRef.current) return;
+    pollingRef.current = true;
     apiClient
       .get(url, `/api/chat/?order_id=${order.id}&offset=${lastIndexRef.current}`, {
         tokenSHA256: garage.getSlot()?.getRobot()?.tokenSHA256 ?? '',
@@ -141,11 +154,16 @@ const EncryptedApiChat: React.FC<Props> = ({
         if (results != null) {
           setPeerConnected(results.peer_connected ?? false);
           setPeerPubKey((results.peer_pubkey ?? '').split('\\').join('\n'));
-          setServerMessages(results.messages ?? []);
+          // only an answer with something new re-runs the decryption effect
+          if (trackerRef.current.pending(results.messages).length > 0)
+            setServerMessages(results.messages ?? []);
         }
       })
       .catch((error) => {
         setError(error.toString());
+      })
+      .finally(() => {
+        pollingRef.current = false;
       });
   };
 
@@ -164,41 +182,55 @@ const EncryptedApiChat: React.FC<Props> = ({
           });
           return;
         }
+        const tracker = trackerRef.current;
+        tracker.start(dataFromServer.index);
         void decryptMessage(
           dataFromServer.message.split('\\').join('\n'),
           senderPubKey,
           robot.encPrivKey,
           slot.token,
-        ).then((decryptedData) => {
-          setLastIndex((prev) => {
-            return prev < dataFromServer.index ? dataFromServer.index : prev;
-          });
-          setMessages((prev: EncryptedChatMessage[]) => {
-            const existingMessage = prev.find((item) => item.index === dataFromServer.index);
-            if (existingMessage != null) {
-              return prev;
-            } else {
-              let fileMetadata: ParsedFileMessage | undefined;
-              let displayText = decryptedData.decryptedMessage;
-              const imgMeta = parseImageMetadataJson(displayText);
-              if (imgMeta) {
-                fileMetadata = imgMeta;
-                displayText = t('[Loading Encrypted Image]');
-              }
+        )
+          .catch((err) => {
+            // it will not decrypt on the next poll either: shown as such, the chat goes on
+            console.warn('[EncryptedApiChat] could not decrypt message', dataFromServer.index, err);
+            return {
+              decryptedMessage: t('[This message could not be decrypted]'),
+              validSignature: false,
+            };
+          })
+          .then((decryptedData) => {
+            tracker.finish(dataFromServer.index);
+            setLastIndex((prev) => nextOffset(prev, dataFromServer.index));
+            setMessages((prev: EncryptedChatMessage[]) => {
+              const existingMessage = prev.find((item) => item.index === dataFromServer.index);
+              if (existingMessage != null) {
+                return prev;
+              } else {
+                let fileMetadata: ParsedFileMessage | undefined;
+                let displayText = decryptedData.decryptedMessage;
+                const imgMeta = parseImageMetadataJson(displayText);
+                if (imgMeta) {
+                  fileMetadata = imgMeta;
+                  displayText = t('[Loading Encrypted Image]');
+                }
 
-              const message: EncryptedChatMessage = {
-                index: dataFromServer.index,
-                encryptedMessage: dataFromServer.message.split('\\').join('\n'),
-                plainTextMessage: displayText,
-                validSignature: decryptedData.validSignature,
-                userNick: dataFromServer.nick,
-                time: dataFromServer.time,
-                fileMetadata,
-              };
-              return [...prev, message].sort((a, b) => a.index - b.index);
-            }
+                const message: EncryptedChatMessage = {
+                  index: dataFromServer.index,
+                  encryptedMessage: dataFromServer.message.split('\\').join('\n'),
+                  plainTextMessage: displayText,
+                  validSignature: decryptedData.validSignature,
+                  userNick: dataFromServer.nick,
+                  time: dataFromServer.time,
+                  fileMetadata,
+                };
+                return [...prev, message].sort((a, b) => a.index - b.index);
+              }
+            });
           });
-        });
+      } else {
+        // not a PGP message: nothing to show, but the poll moves past it
+        trackerRef.current.finish(dataFromServer.index);
+        setLastIndex((prev) => nextOffset(prev, dataFromServer.index));
       }
     }
   };
