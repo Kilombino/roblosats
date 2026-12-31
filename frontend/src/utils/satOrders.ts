@@ -161,3 +161,35 @@ export const bookExchangeText = (o: BookSatOrder, marketPrice?: number | null): 
       : formatTotal(totals[0], o.currency);
   return fixed ? text : `≈ ${text}`;
 };
+
+/**
+ * 0.9.22: what a "丰 sat" order sends or receives over Lightning or on chain, from its own sats
+ * (the taker's amount while taking, else the order's amount or range), never from
+ * satoshis_now: a coordinator before 0.9.22 overwrote the taker's satoshis_now with the order's
+ * maximum (order 75: "You send via Lightning 49,914,975 Sats" while taking 30,000,000 of
+ * 5M–50M). As the coordinator charges it: the seller's escrow is the sats plus its fee, the
+ * buyer's invoice the sats less its fee (and the routing budget). Null when the order has no sats.
+ */
+export const satOrderTradeSats = (
+  order: {
+    sats_denominated?: boolean;
+    sats_amount?: number | null;
+    sats_min_amount?: number | null;
+    sats_max_amount?: number | null;
+  },
+  role: 'seller' | 'buyer',
+  feeRate: number,
+  routingBudget = 0,
+): string | null => {
+  if (order.sats_denominated !== true) return null;
+  const net = (sats: number): number =>
+    Math.round(
+      role === 'seller' ? sats * (1 + feeRate) : sats * (1 - feeRate) * (1 - routingBudget),
+    );
+  const single = Number(order.sats_amount ?? 0);
+  if (single > 0) return pn(net(single));
+  const min = Number(order.sats_min_amount ?? 0);
+  const max = Number(order.sats_max_amount ?? 0);
+  if (max > 0) return `${pn(net(min))}-${pn(net(max))}`;
+  return null;
+};
