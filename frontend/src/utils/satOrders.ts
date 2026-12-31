@@ -193,3 +193,27 @@ export const satOrderTradeSats = (
   if (max > 0) return `${pn(net(min))}-${pn(net(max))}`;
   return null;
 };
+
+/**
+ * Roblosats 0.9.22: the bond shown on an order. While a robot is taking it, the bond it is asked to
+ * lock (bond_satoshis); on a 丰 sat order, the bond percent of the sats it is for (sats_amount, the
+ * amount being taken in a range order); otherwise of satoshis_now. Not from satoshis_now first: an
+ * older coordinator sends the range maximum there to a taker.
+ */
+export const orderBondSats = (order: {
+  bond_size?: number | string | null;
+  bond_satoshis?: number | null;
+  sats_denominated?: boolean;
+  sats_amount?: number | null;
+  satoshis_now?: number | null;
+}): number | null => {
+  const taking = Number(order.bond_satoshis ?? 0);
+  if (taking > 0) return taking;
+  const pct = Number(order.bond_size ?? 0);
+  if (!(pct > 0)) return null;
+  const sats =
+    order.sats_denominated === true && Number(order.sats_amount ?? 0) > 0
+      ? Number(order.sats_amount)
+      : Number(order.satoshis_now ?? 0);
+  return sats > 0 ? Math.round((sats * pct) / 100) : null;
+};

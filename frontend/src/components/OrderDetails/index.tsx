@@ -50,7 +50,13 @@ import { CoinIcon, FlagWithProps, SendReceiveIcon } from '../Icons';
 import LinearDeterminate from './LinearDeterminate';
 
 import { pn, amountToString, computeSats, statusBadgeColor } from '../../utils';
-import { formatSatRange, formatSats, formatTotal, satOrderTradeSats } from '../../utils/satOrders';
+import {
+  formatSatRange,
+  formatSats,
+  formatTotal,
+  orderBondSats,
+  satOrderTradeSats,
+} from '../../utils/satOrders';
 import TakeButton from './TakeButton';
 import { F2fMapDialog, OrderDescriptionDialog } from '../Dialogs';
 import { type UseFederationStoreType, FederationContext } from '../../contexts/FederationContext';
@@ -793,8 +799,8 @@ const OrderDetails = ({
                   </ListItemIcon>
                   <ListItemText
                     primary={`${parseFloat(Number(currentOrder?.bond_size).toFixed(2))}%${
-                      Number(currentOrder?.satoshis_now) > 0
-                        ? ` · ≈ ${pn(Math.round((Number(currentOrder?.satoshis_now) * Number(currentOrder?.bond_size)) / 100))} 丰 sat`
+                      orderBondSats(currentOrder ?? {}) !== null
+                        ? ` · ≈ ${pn(orderBondSats(currentOrder ?? {}) ?? 0)} 丰 sat`
                         : ''
                     }`}
                     secondary={t('Bond (maker and taker each lock it)')}
