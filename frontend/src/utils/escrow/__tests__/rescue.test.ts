@@ -4,6 +4,7 @@ import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 import { execSync } from 'child_process';
 
 import {
+  depositSpendLimit,
   escrowKeys,
   myBondIndexes,
   owedInRelease,
@@ -312,7 +313,6 @@ maybe(
 
 describe('deposit spend limit (17 nov 2026, order #21)', () => {
   it('tolerates the recommendation drifting a few sats after we paid', () => {
-    const { depositSpendLimit } = require('../client');
     const limit = depositSpendLimit({
       id: 21,
       escrow_funding_recommended: 90993,

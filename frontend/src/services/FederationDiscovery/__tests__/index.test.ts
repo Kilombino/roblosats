@@ -27,7 +27,9 @@ import {
   type CoordVote,
   fetchAndVerifyDoc,
 } from '../index';
-import SEED_DOC_IMPORT from '../../../../static/federation.json';
+// The vote tests need a federation of several coordinators of different ages: RoboSats' seed
+// (v0.8.6-alpha), not Roblosats' own federation.json (Kilobot alone), which made them fail.
+import SEED_DOC_IMPORT from './fixtures/upstream-federation.json';
 import { apiClient } from '../../api';
 
 // ---------------------------------------------------------------------------

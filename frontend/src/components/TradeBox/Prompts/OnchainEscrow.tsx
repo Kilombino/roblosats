@@ -411,7 +411,7 @@ export const OnchainEscrowPrompt = ({
         let ladder: string[][] | undefined;
         try {
           ladder = data.bond_penalty_ladder?.length ? signBondPenaltyLadder(data, keys) : undefined;
-        } catch (e) {
+        } catch {
           ladder = undefined; // a ladder that does not check: the penalty alone, as before
         }
         onAction(
@@ -430,7 +430,7 @@ export const OnchainEscrowPrompt = ({
       once(`penalty-ladder-${data.bond_penalty_ladder.join('')}`, () => {
         try {
           onAction('bond_penalty_ladder_signature', { ladder: signBondPenaltyLadder(data, keys) });
-        } catch (e) {
+        } catch {
           // nothing to do: the coordinator keeps the penalty signed before
         }
       });
