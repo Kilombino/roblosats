@@ -36,6 +36,8 @@ interface UpdateNotificationSubscriptionsParams {
 interface NotificationSubscriptionState {
   subId: string;
   handler: (url: string, event: MessageEvent) => void;
+  /** the robots (#p) this one REQ covers, sorted */
+  pubkeys: string[];
 }
 
 const DEFAULT_NOTIFICATION_BACKFILL_SECONDS = 48 * 60 * 60;
@@ -68,6 +70,13 @@ interface RelayHealth {
   drop?: (why: string) => void;
 }
 const DEFAULT_NOTIFICATION_EOSE_TIMEOUT_MS = 5000;
+// 0.9.20: the robots' notifications (gift wraps, the chat) go in ONE REQ per relay with every
+// #p, instead of one REQ per robot: a relay that allows few subscriptions per connection
+// (strfry's maxSubsPerConnection, 3 on the Kilobot relay until 31 Dec 2026) answered the extra
+// ones with a NOTICE and never sent them live events, so the chat of a robot went silent.
+// When the robots change the REQ is replaced: new robots get the full backfill, the ones it
+// already had only the last NOTIFICATION_KEPT_OVERLAP_SECONDS (duplicates are dropped by id).
+export const NOTIFICATION_KEPT_OVERLAP_SECONDS = 60;
 
 class RoboPool {
   constructor(settings: Settings) {
@@ -81,8 +90,7 @@ class RoboPool {
 
   public webSockets: Record<string, WebsocketConnection | null> = {};
   private readonly messageHandlers: Array<(url: string, event: MessageEvent) => void> = [];
-  private readonly notificationSubscriptions: Map<string, NotificationSubscriptionState> =
-    new Map();
+  private notificationSubscription?: NotificationSubscriptionState;
   private notificationSubscriptionId = 0;
   private notificationSubscriptionParams?: UpdateNotificationSubscriptionsParams;
   // 0.9.10 (#29): the open subscriptions (REQ by id), sent again to a relay that reconnects.
@@ -456,13 +464,20 @@ class RoboPool {
     this.notificationSubscriptionParams = undefined;
     this.notificationTimeouts.forEach((timeout) => clearTimeout(timeout));
     this.notificationTimeouts.clear();
-    this.notificationSubscriptions.forEach(({ subId, handler }) => {
-      this.sendMessage(JSON.stringify(['CLOSE', subId]));
-      this.removeMessageHandler(handler);
-    });
-
-    this.notificationSubscriptions.clear();
+    this.closeNotificationSubscription();
   };
+
+  private closeNotificationSubscription = (): void => {
+    const current = this.notificationSubscription;
+    if (!current) return;
+    this.notificationSubscription = undefined;
+    this.sendMessage(JSON.stringify(['CLOSE', current.subId]));
+    this.removeMessageHandler(current.handler);
+  };
+
+  /** The subscription ids open for notifications (one at most since 0.9.20). */
+  getNotificationSubscriptionIds = (): string[] =>
+    this.notificationSubscription ? [this.notificationSubscription.subId] : [];
 
   updateNotificationSubscriptions = ({
     pubkeys,
@@ -475,19 +490,17 @@ class RoboPool {
         pubkeys.filter((pubkey): pubkey is string => typeof pubkey === 'string' && pubkey !== ''),
       ),
     ).sort();
-    const targetSet = new Set(targetPubkeys);
+    const previous = this.notificationSubscription;
+    const kept = previous ? previous.pubkeys.filter((p) => targetPubkeys.includes(p)) : [];
+    const toAdd = targetPubkeys.filter((pubkey) => !kept.includes(pubkey));
 
-    Array.from(this.notificationSubscriptions.entries()).forEach(([pubkey, subscription]) => {
-      if (!targetSet.has(pubkey)) {
-        this.sendMessage(JSON.stringify(['CLOSE', subscription.subId]));
-        this.removeMessageHandler(subscription.handler);
-        this.notificationSubscriptions.delete(pubkey);
-      }
-    });
-
-    const toAdd = targetPubkeys.filter((pubkey) => !this.notificationSubscriptions.has(pubkey));
-
-    if (toAdd.length === 0) {
+    if (previous && toAdd.length === 0 && kept.length === previous.pubkeys.length) {
+      // the same robots: nothing to ask again
+      events.oneose();
+      return;
+    }
+    if (targetPubkeys.length === 0) {
+      this.closeNotificationSubscription();
       events.oneose();
       return;
     }
@@ -496,10 +509,15 @@ class RoboPool {
     const backfillSeconds = options?.backfillSeconds ?? DEFAULT_NOTIFICATION_BACKFILL_SECONDS;
     const eoseTimeoutMs = options?.eoseTimeoutMs ?? DEFAULT_NOTIFICATION_EOSE_TIMEOUT_MS;
     const since = Math.max(0, now - Math.max(0, backfillSeconds));
+    const keptSince = Math.max(since, now - NOTIFICATION_KEPT_OVERLAP_SECONDS);
 
+    const filters: Array<Record<string, unknown>> = [];
+    if (toAdd.length > 0) filters.push({ kinds: [1059], '#p': toAdd, since });
+    if (kept.length > 0) filters.push({ kinds: [1059], '#p': kept, since: keptSince });
+
+    const subId = `notification_${++this.notificationSubscriptionId}`;
     const expectedRelayCount = Object.keys(this.webSockets).length;
-    const pendingSubIds = new Set<string>();
-    const eoseBySubscription = new Map<string, Set<string>>();
+    const eoseRelays = new Set<string>();
     let eoseTimeout: ReturnType<typeof setTimeout> | null = null;
     let completed = false;
 
@@ -516,7 +534,40 @@ class RoboPool {
       events.oneose();
     };
 
-    if (expectedRelayCount === 0) {
+    // only robots that are new wait for their history; a replacement without them is done
+    const waitForEose = toAdd.length > 0 && expectedRelayCount > 0;
+
+    const handler = (url: string, messageEvent: MessageEvent): void => {
+      try {
+        const jsonMessage = JSON.parse(messageEvent.data);
+
+        if (subId !== jsonMessage[1]) return;
+
+        if (jsonMessage[0] === 'EVENT') {
+          const event: Event = jsonMessage[2];
+          events.onevent(event);
+        } else if (jsonMessage[0] === 'EOSE' && waitForEose) {
+          eoseRelays.add(url);
+          if (eoseRelays.size >= expectedRelayCount) complete();
+        }
+      } catch {
+        // Ignore parse errors
+      }
+    };
+
+    this.messageHandlers.push(handler);
+    this.notificationSubscription = { subId, handler, pubkeys: targetPubkeys };
+    // the new REQ first, then the old one is closed: no gap on the same socket
+    this.sendMessage(
+      JSON.stringify(['REQ', subId, ...filters]),
+      () => this.notificationSubscription?.subId === subId,
+    );
+    if (previous) {
+      this.sendMessage(JSON.stringify(['CLOSE', previous.subId]));
+      this.removeMessageHandler(previous.handler);
+    }
+
+    if (!waitForEose) {
       complete();
     } else {
       eoseTimeout = setTimeout(() => {
@@ -524,49 +575,6 @@ class RoboPool {
       }, eoseTimeoutMs);
       this.notificationTimeouts.add(eoseTimeout);
     }
-
-    toAdd.forEach((pubkey) => {
-      const subId = `notification_${++this.notificationSubscriptionId}`;
-      pendingSubIds.add(subId);
-      eoseBySubscription.set(subId, new Set<string>());
-
-      const requestNotifications = ['REQ', subId, { kinds: [1059], '#p': [pubkey], since }];
-
-      const handler = (url: string, messageEvent: MessageEvent): void => {
-        try {
-          const jsonMessage = JSON.parse(messageEvent.data);
-
-          if (subId !== jsonMessage[1]) return;
-
-          if (jsonMessage[0] === 'EVENT') {
-            const event: Event = jsonMessage[2];
-            events.onevent(event);
-          } else if (jsonMessage[0] === 'EOSE' && expectedRelayCount > 0) {
-            const relays = eoseBySubscription.get(subId);
-            if (!relays) return;
-
-            relays.add(url);
-
-            if (relays.size >= expectedRelayCount) {
-              pendingSubIds.delete(subId);
-
-              if (pendingSubIds.size === 0) {
-                complete();
-              }
-            }
-          }
-        } catch {
-          // Ignore parse errors
-        }
-      };
-
-      this.messageHandlers.push(handler);
-      this.notificationSubscriptions.set(pubkey, { subId, handler });
-      this.sendMessage(
-        JSON.stringify(requestNotifications),
-        () => this.notificationSubscriptions.get(pubkey)?.subId === subId,
-      );
-    });
   };
 
   subscribeNotifications = (garage: Garage, events: RoboPoolEvents): void => {
