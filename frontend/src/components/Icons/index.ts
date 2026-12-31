@@ -19,6 +19,7 @@ export { default as TorIcon } from './Tor';
 export { default as SimplexIcon } from './Simplex';
 export { default as MatrixIcon } from './Matrix';
 export { default as XIcon } from './X';
+export { default as CoinIcon, coinIconUri, COIN_ICONS } from './CoinIcon';
 
 // Badges
 export { default as BadgeFounder } from './BadgeFounder';

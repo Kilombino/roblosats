@@ -83,27 +83,10 @@ import {
 } from '../../utils/satOrders';
 import { SPAMCOIN } from '../../utils/currencies';
 import { amountScale, formAmountUnit, toApiAmount } from '../../utils/spamAmounts';
+import CoinIcon from '../Icons/CoinIcon';
 
-/** rl31-beta19: the "丰 sat" mark in the currency selector. */
-const SatCoin = (): React.JSX.Element => (
-  <span
-    aria-hidden
-    style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      width: '1.3em',
-      height: '1.3em',
-      borderRadius: '50%',
-      background: 'radial-gradient(circle at 35% 30%, #ffe08a, #d4a017 70%, #9a7410)',
-      color: '#5a3d00',
-      fontSize: '0.8em',
-      fontWeight: 700,
-    }}
-  >
-    丰
-  </span>
-);
+/** rl31-beta19: the "丰 sat" mark in the currency selector; 0.9.22: the gold ₿ coin. */
+const SatCoin = (): React.JSX.Element => <CoinIcon coin='btc' size='1.3em' title='Bitcoin (BTC)' />;
 
 interface MakerFormProps {
   disableRequest?: boolean;

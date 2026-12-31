@@ -37,20 +37,20 @@ import {
   Warning,
   Tag,
   Description,
-  CurrencyBitcoin,
   Lock,
 } from '@mui/icons-material';
 import {
   fiatMethods,
   PaymentStringAsIcons,
   paymentMethodNames,
+  spamcoinWays,
   swapMethods,
 } from '../../components/PaymentMethods';
-import { FlagWithProps, SendReceiveIcon } from '../Icons';
+import { CoinIcon, FlagWithProps, SendReceiveIcon } from '../Icons';
 import LinearDeterminate from './LinearDeterminate';
 
 import { pn, amountToString, computeSats, statusBadgeColor } from '../../utils';
-import { formatSatRange, formatSats, formatTotal } from '../../utils/satOrders';
+import { formatSatRange, formatSats, formatTotal, satOrderTradeSats } from '../../utils/satOrders';
 import TakeButton from './TakeButton';
 import { F2fMapDialog, OrderDescriptionDialog } from '../Dialogs';
 import { type UseFederationStoreType, FederationContext } from '../../contexts/FederationContext';
@@ -98,6 +98,37 @@ const OrderDetails = ({
   useEffect(() => {
     if (!coordinator?.info) coordinator?.loadInfo();
   }, [coordinator?.shortAlias, coordinator?.info]);
+
+  // 0.9.22: the coins as icons (gold ₿ for Bitcoin, black for Spamcoin; a winged bolt over
+  // Lightning) on the amount, what is paid for it, and what this robot sends and receives.
+  const coins = useMemo(() => {
+    const order = currentOrder;
+    if (order === null) return null;
+    const isBuyer = (order.type === 0 && order.is_maker) || (order.type === 1 && !order.is_maker);
+    const takingOnchainAsSeller =
+      !isBuyer &&
+      !order.is_maker &&
+      order.status === 3 &&
+      Boolean((order as unknown as { take_onchain?: boolean }).take_onchain);
+    const btcOnchain = isOnchainEscrow(order) || takingOnchainAsSeller;
+    const ways = spamcoinWays(order.payment_method);
+    const spamcoin = order.currency === 1000 || ways.onchain || ways.lightning;
+    const btc = (size: string): React.JSX.Element => (
+      <CoinIcon coin='btc' lightning={!btcOnchain} size={size} title='Bitcoin (BTC)' />
+    );
+    const spam = (size: string): React.JSX.Element | null =>
+      spamcoin ? (
+        <span style={{ display: 'inline-flex', gap: '0.15em', verticalAlign: 'middle' }}>
+          {ways.onchain || !ways.lightning ? (
+            <CoinIcon coin='spamcoin' size={size} title='Spamcoin' />
+          ) : null}
+          {ways.lightning ? (
+            <CoinIcon coin='spamcoin' lightning size={size} title='Spamcoin Lightning' />
+          ) : null}
+        </span>
+      ) : null;
+    return { isBuyer, btc, spam };
+  }, [currentOrder, currentOrder?.status, currentOrder?.payment_method]);
 
   const amountString = useMemo(() => {
     if (currentOrder === null) return;
@@ -283,6 +314,8 @@ const OrderDetails = ({
         sats = pn(order.invoice_amount);
       } else if (order.trade_satoshis) {
         sats = pn(order.trade_satoshis);
+      } else if (satOrderTradeSats(order, 'buyer', tradeFee, defaultRoutingBudget) !== null) {
+        sats = satOrderTradeSats(order, 'buyer', tradeFee, defaultRoutingBudget) ?? '';
       } else if (order.amount && order.amount > 0) {
         sats = computeSats({
           amount: order.amount,
@@ -330,6 +363,8 @@ const OrderDetails = ({
         sats = pn(order.trade_satoshis);
       } else if (order.escrow_satoshis) {
         sats = pn(order.escrow_satoshis);
+      } else if (satOrderTradeSats(order, 'seller', tradeFee) !== null) {
+        sats = satOrderTradeSats(order, 'seller', tradeFee) ?? '';
       } else if (order.amount && order.amount > 0) {
         sats = computeSats({
           amount: order.amount,
@@ -526,12 +561,12 @@ const OrderDetails = ({
                 <div
                   style={{
                     zoom: 1.25,
-                    opacity: 0.7,
+                    opacity: 1,
                     MozTransform: 'scale(1.25,1.25)',
                     MozTransformOrigin: 'left center',
                   }}
                 >
-                  <CurrencyBitcoin sx={{ width: '1.2em', height: '1.2em' }} color='primary' />
+                  {coins?.btc('1.5em')}
                 </div>
               </ListItemIcon>
               <ListItemText
@@ -557,12 +592,14 @@ const OrderDetails = ({
                 <div
                   style={{
                     zoom: 1.25,
-                    opacity: 0.7,
+                    opacity: coins?.spam('1em') ? 1 : 0.7,
                     MozTransform: 'scale(1.25,1.25)',
                     MozTransformOrigin: 'left center',
                   }}
                 >
-                  <FlagWithProps code={currencyCode ?? ''} width='1.2em' height='1.2em' />
+                  {coins?.spam('1.5em') ?? (
+                    <FlagWithProps code={currencyCode ?? ''} width='1.2em' height='1.2em' />
+                  )}
                 </div>
               </ListItemIcon>
               <ListItemText primary={fiatTradedText} secondary={t('Fiat traded')} />
@@ -576,7 +613,14 @@ const OrderDetails = ({
                     color='secondary'
                   />
                 </ListItemIcon>
-                <Typography variant='body2'>{satsSummary.send}</Typography>
+                <Typography variant='body2'>
+                  {coins ? (
+                    <span style={{ marginRight: '0.35em' }}>
+                      {coins.isBuyer ? coins.spam('1.35em') : coins.btc('1.35em')}
+                    </span>
+                  ) : null}
+                  {satsSummary.send}
+                </Typography>
               </ListItem>
 
               <ListItem>
@@ -586,7 +630,14 @@ const OrderDetails = ({
                     color='primary'
                   />
                 </ListItemIcon>
-                <Typography variant='body2'>{satsSummary.receive}</Typography>
+                <Typography variant='body2'>
+                  {coins ? (
+                    <span style={{ marginRight: '0.35em' }}>
+                      {coins.isBuyer ? coins.btc('1.35em') : coins.spam('1.35em')}
+                    </span>
+                  ) : null}
+                  {satsSummary.receive}
+                </Typography>
               </ListItem>
               {onchainFeeText ? (
                 <ListItem>

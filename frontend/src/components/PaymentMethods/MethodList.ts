@@ -7,7 +7,7 @@ export interface PaymentMethod {
 export const fiatMethods: PaymentMethod[] = [
   // Roblosats, first: paying with the SHA-256 chain's coin, on-chain or over its Lightning.
   { name: 'Spamcoin On-Chain', icon: 'spamcoin', reversible: false },
-  { name: 'Spamcoin Lightning', icon: 'spamcoin', reversible: false },
+  { name: 'Spamcoin Lightning', icon: 'spamcoinln', reversible: false },
   { name: 'Advcash', icon: 'advcash', reversible: false },
   { name: 'Airtel Money', icon: 'airtel', reversible: false },
   { name: 'AliPay', icon: 'alipay', reversible: false },
@@ -107,7 +107,7 @@ export const fiatMethods: PaymentMethod[] = [
 
 export const swapMethods: PaymentMethod[] = [
   { name: 'Spamcoin On-Chain', icon: 'spamcoin', reversible: false },
-  { name: 'Spamcoin Lightning', icon: 'spamcoin', reversible: false },
+  { name: 'Spamcoin Lightning', icon: 'spamcoinln', reversible: false },
   { name: 'On-Chain BTC', icon: 'onchain', reversible: false },
   { name: 'On-Chain w/ Stowaway', icon: 'stowaway', reversible: false },
   // Roblosats: no 'BTCB2' swap method (upstream's, for swapping into this chain): here
@@ -135,4 +135,18 @@ export const paymentMethodNames = (text: string | null | undefined): string[] =>
   }
   const custom = rest.replace(/\s+/g, ' ').trim();
   return custom ? [...found, custom] : found;
+};
+
+/**
+ * 0.9.22: which Spamcoin ways an order's payment methods name (for the coin icons): on chain,
+ * over Lightning, both, or none.
+ */
+export const spamcoinWays = (
+  text: string | null | undefined,
+): { onchain: boolean; lightning: boolean } => {
+  const names = paymentMethodNames(text);
+  return {
+    onchain: names.includes('Spamcoin On-Chain'),
+    lightning: names.includes('Spamcoin Lightning'),
+  };
 };

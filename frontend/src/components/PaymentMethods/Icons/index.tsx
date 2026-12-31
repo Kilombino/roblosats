@@ -1,6 +1,7 @@
 import React from 'react';
 import DashboardCustomizeIcon from '@mui/icons-material/DashboardCustomize';
 import { useTheme } from '@mui/material';
+import { COIN_ICONS } from '../../Icons/CoinIcon';
 
 const icons = {
   advcash: {
@@ -280,8 +281,7 @@ const icons = {
   },
   onchain: {
     title: 'onchain',
-    image:
-      'data:image/webp;base64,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',
+    image: COIN_ICONS['btc-onchain'],
   },
   ovo: {
     title: 'ovo',
@@ -351,8 +351,17 @@ const icons = {
   // Roblosats: the SHA-256 chain's coin (spamcoin), for swaps against it.
   spamcoin: {
     title: 'spamcoin',
-    image:
-      'data:image/webp;base64,UklGRvwDAABXRUJQVlA4WAoAAAAQAAAATwAATwAAQUxQSLcBAAABkFxbe9tGH4gF6uBxgg7LcEAFUiFkA05wGdBahUgtgHvLNYD2hH8CA4j/n1lHxATgv9/UrtufzgMN59O+c7VhpW3X0/K+22gml57y+4vyqttI68bbqijlEq2fnCqniVRm3xRi3qhcb0qwiUpOdr0tlb5dST1R+U9qDR2IY9D59IF4HnQuFYhrUJkeie9jnh1x3uWwxNsuM4lZMos8cfdLGuLfzFNRgF7NciShm1MNIgzVjFuS8XZGFCJOXZCUFxNeDD+mSU49YgWxI60g7UgUJP5lSFIDoBalBuBEcQBaUToAQZQA4CjKEcC7KGcASZQE4IcoBCCJMgB4F+UDwFGUE4Agyh5AK0oHwIniANSi1ACMKAYAoiA9/m4F6UasIJsRLYgegRfDY/xCjIsJ9EJETN8JcTujSiKkagacCA5zVRSgV7PQCNBgoWf3hqVmYJbMIlhmFhm3rLbI+sjoCXnVnk1QmaAPTA4a2fWeRdBYUT0yeFRYd1vcDqtvhqKSRYHGF+QNymxiIX2DYpVLBQxOoeTqrl8p3lYo/sKv4C/AU9s2Zoit1eBsateG4zn9TOdjaF1t8K8FAFZQOCAeAgAAkAwAnQEqUABQAD6RRJ1LJaOioaU7+SCwEglmANWk5GQDbAbhnzgOoA59r2M/3BSMn4OissRuhw3gALJu0VrndaipGSaaVxij7rW93iK9JOFyAxeAgtGyxEEDb3rxoH+vNp/AcrZVNKPyQis4AAD++o///xcv/4rZ//xAI/wG9/6fQwvyvuULAbw3I6nKY9fsDIL+p0A7FYPxMca3dzLWE4NsPfwykhAp5bgVxYVwKR9M/IBAfImc9L1VM/uzYnj/lKfOP2zK5x0jwhKNWJhhMHKq81SI3cvrwjSusC1VZGfugCi2Hs2XJDH/3tWea5ddNqEQagftvBfpE5H+AClayY149IzN8l2LiENMyvJexT+48/h9QTfTqhgG1NIShMdYY5ZclLxobweIXljlI7r5ytwZlBC96SqII2EVTaWUnjYI4cX0yXaQakbvA78+XZGpAC+TMsIDzSoBEPeZDhithRxREECzGKOsTNC3FnqvhkrNHXc9P/D/uoqzI1JTXfYY4GxIHv25tyKpFcrYaGoXbeWlbUWstOmmpXrQAB7mlZspcGzFdxRg1haNnzeOVJyn+YtTrSAjrN0VRyBGFp7U8YLIQfK4nvPyE3KcvDXtRcXUqng40iXUrjFZrqRCkkehFCC5PMwtAiCr0HotowzjGGsSnC/DNwO5gLbe//6HKbLagLA+BD1VOH9qwTpc+AIb7ev//E4f/iQX//D+AAA=',
+    image: COIN_ICONS['spamcoin-onchain'],
+  },
+  // Roblosats 0.9.22: Spamcoin over its Lightning
+  spamcoinln: {
+    title: 'spamcoinln',
+    image: COIN_ICONS['spamcoin-lightning'],
+  },
+  // Roblosats 0.9.22: Bitcoin (BTC) over Lightning
+  lightning: {
+    title: 'lightning',
+    image: COIN_ICONS['btc-lightning'],
   },
   rbtc: {
     title: 'rbtc',

@@ -26,13 +26,7 @@ import {
   AccountBox,
   Link,
 } from '@mui/icons-material';
-import {
-  RoboSatsNoTextIcon,
-  SendReceiveIcon,
-  BitcoinIcon,
-  ExportIcon,
-  FlagWithProps,
-} from '../Icons';
+import { RoboSatsNoTextIcon, SendReceiveIcon, CoinIcon, ExportIcon, FlagWithProps } from '../Icons';
 import { type TradeCoordinatorSummary, type TradeRobotSummary } from '../../models/Order.model';
 import { type UseAppStoreType, AppContext } from '../../contexts/AppContext';
 
@@ -210,7 +204,7 @@ const TradeSummary = ({
 
           <ListItem>
             <ListItemIcon sx={{ minWidth: 56 }}>
-              <BitcoinIcon />
+              <CoinIcon coin='btc' size='1.6em' title='Bitcoin (BTC)' />
             </ListItemIcon>
             <ListItemText
               primary={
