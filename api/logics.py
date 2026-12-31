@@ -1839,6 +1839,17 @@ class Logics:
         return False, new_error(1021)
 
     @staticmethod
+    def _clear_collab_cancel_requests(order, why):
+        """A cancel by agreement is refused once the fiat is sent (FSE). Requests made before
+        are dropped then, so after undoing 'fiat sent' a cancel needs a new request."""
+        if not (order.maker_asked_cancel or order.taker_asked_cancel):
+            return
+        order.maker_asked_cancel = False
+        order.taker_asked_cancel = False
+        order.save(update_fields=["maker_asked_cancel", "taker_asked_cancel"])
+        order.log(f"Pending collaborative cancellation requests were cleared: {why}")
+
+    @staticmethod
     def _tell_collab_asked(order, user):
         try:  # 0.9.4: the other trader is told it can accept
             from api import step_alerts
@@ -2442,6 +2453,7 @@ class Logics:
                 order.save(update_fields=["is_fiat_sent"])
 
                 order.log("Buyer confirmed 'fiat sent'")
+                cls._clear_collab_cancel_requests(order, "the buyer confirmed 'fiat sent'")
 
             # If seller and fiat was sent, SETTLE ESCROW AND PAY BUYER INVOICE
             elif cls.is_seller(order, user):
@@ -2504,6 +2516,8 @@ class Logics:
         order.is_fiat_sent = False
         order.reverted_fiat_sent = True
         order.save(update_fields=["is_fiat_sent", "reverted_fiat_sent"])
+        # a request to cancel made before "fiat sent" must be made again (and accepted again)
+        cls._clear_collab_cancel_requests(order, "the buyer reverted 'fiat sent'")
 
         order.log(
             f"Buyer Robot({user.robot.id},{user.username}) reverted the confirmation of 'fiat sent'"
