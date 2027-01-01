@@ -23,6 +23,17 @@ def clearnet_order_url(order):
     return f"{base}/{order.id}"
 
 
+def btc_way_tag(order):
+    """0.9.23 (Kilombino TG 20313): "⛓️ on-chain" for an order whose BTC moves on chain (onchain
+    escrow; "· ⚡ taken with Lightning" when its taker bonded over Lightning), "⚡ Lightning" for the
+    others. Plain text, for Telegram."""
+    if order is None:
+        return ""
+    if getattr(order, "escrow_type", None) == Order.EscrowTypes.ONCHAIN:
+        return "⛓️ on-chain · ⚡ taken with Lightning ·" if getattr(order, "taker_lightning", False) else "⛓️ on-chain ·"
+    return "⚡ Lightning ·"
+
+
 class Notifications:
     """Simple telegram messages using TG's API"""
 
@@ -76,7 +87,8 @@ class Notifications:
                 robot_id=robot.id, order_id=order.id, text=text, action=bool(action)
             )
         if robot.telegram_enabled and robot.telegram_chat_id:
-            self.send_telegram_message(robot.telegram_chat_id, title, description)
+            # 0.9.23 (Kilombino TG 20313): whether the order's BTC moves over Lightning or on chain
+            self.send_telegram_message(robot.telegram_chat_id, f"{btc_way_tag(order)} {title}".strip(), description)
         if robot.webhook_enabled:
             self.send_webhook_message(
                 order, robot, title, description, event_type, action=action
