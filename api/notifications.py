@@ -80,15 +80,16 @@ class Notifications:
         """Save a message for a user and sends it to Telegram, Nostr, and/or Webhook.
         action (0.9.4): the trader must do something now (Nostr tag, webhook field)."""
         self.save_message(order, robot, title, description)
+        # 0.9.23 (Kilombino TG 20313): whether the order's BTC moves over Lightning or on chain
+        tagged = f"{btc_way_tag(order)} {title}".strip()
         if robot.nostr_pubkey:
             # 0.9.10: the links (onion and clearnet) go in the Nostr DM too
-            text = f"{title}\n{description}".strip() if "://" in (description or "") else title
+            text = f"{tagged}\n{description}".strip() if "://" in (description or "") else tagged
             nostr_send_notification_event.delay(
                 robot_id=robot.id, order_id=order.id, text=text, action=bool(action)
             )
         if robot.telegram_enabled and robot.telegram_chat_id:
-            # 0.9.23 (Kilombino TG 20313): whether the order's BTC moves over Lightning or on chain
-            self.send_telegram_message(robot.telegram_chat_id, f"{btc_way_tag(order)} {title}".strip(), description)
+            self.send_telegram_message(robot.telegram_chat_id, tagged, description)
         if robot.webhook_enabled:
             self.send_webhook_message(
                 order, robot, title, description, event_type, action=action

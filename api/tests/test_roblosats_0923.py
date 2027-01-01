@@ -18,6 +18,14 @@ class BtcWayTag(TestCase):
                          "⛓️ on-chain · ⚡ taken with Lightning ·")
         self.assertEqual(btc_way_tag(None), "")
 
+    def test_the_nostr_dm_carries_it(self):
+        n = Notifications.__new__(Notifications)
+        robot = SimpleNamespace(id=3, nostr_pubkey="ab" * 32, telegram_enabled=False, telegram_chat_id=None, webhook_enabled=False)
+        order = SimpleNamespace(id=7, escrow_type=Order.EscrowTypes.LIGHTNING)
+        with patch.object(Notifications, "save_message"), patch("api.notifications.nostr_send_notification_event") as ev:
+            n.send_message(order, robot, "✅ Your order 7 was taken")
+        self.assertEqual(ev.delay.call_args.kwargs["text"], "⚡ Lightning · ✅ Your order 7 was taken")
+
     def test_the_telegram_text_carries_it_and_the_stored_notice_does_not(self):
         n = Notifications.__new__(Notifications)
         robot = SimpleNamespace(nostr_pubkey=None, telegram_enabled=True, telegram_chat_id="1", webhook_enabled=False)
