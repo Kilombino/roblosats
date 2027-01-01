@@ -376,7 +376,7 @@ const BookTable = ({
       field: 'amount',
       headerName: t('Amount'),
       type: 'number',
-      flex: hasSatOrders ? 1.8 : 1.5,
+      flex: hasSatOrders ? 2.1 : 1.7,
       renderCell: (params: { row: PublicOrder }) => {
         const sats = bookSats(params.row);
         if (sats !== null) {
