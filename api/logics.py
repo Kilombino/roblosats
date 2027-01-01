@@ -2053,6 +2053,7 @@ class Logics:
                 "last_satoshis",
                 "last_satoshis_time",
                 "spamcoin_sats",
+                "contract_price",  # a market-price 丰 sat order's price, final from here
                 "expires_at",
                 "taker_lightning",
                 "maker_lightning",

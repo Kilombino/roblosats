@@ -63,6 +63,37 @@ class SatOrderLogics(SatOrderBase):
         self.assertEqual(Logics.exchange_total(o, 100_000), 42.0)  # frozen
         self.assertEqual(Logics.fiat_of(o), 42.0)
 
+    def test_market_price_is_saved_when_the_taker_bond_locks(self):
+        """Kilobot order 75 (1 ene 2027): the price frozen at take was never saved (contract_price
+        missing from finalize_contract's save), so every later read used the market price of the
+        moment: the seller's "Confirm … Spamsats received" drifted away from the agreed amount."""
+        from api.models import LNPayment, TakeOrder
+        from api.tests.test_roblosats_mixta_cd import _hold
+
+        spam = self.spamcoin(Decimal("0.0037675"))
+        o = self.sat_order(None, rng=(5_000_000, 50_000_000), premium=Decimal("1.5"), currency=spam,
+                           type=Order.Types.BUY)
+        o.payment_method = "Spamcoin Lightning"
+        o.save()
+        taker = _user()
+        Logics.take(o, taker, amount=45_000_000)
+        take = TakeOrder.objects.get(order=o, taker=taker)
+        take.taker_bond = _hold(taker, LNPayment.Concepts.TAKEBOND)
+        take.save(update_fields=["taker_bond"])
+        with patch("api.logics.escrow_flow.on_contract"), patch("api.logics.MarketTick.log_a_tick"):
+            Logics.finalize_contract(take)
+        o.refresh_from_db()
+        agreed = o.spamcoin_sats
+        self.assertIsNotNone(o.contract_price)
+        self.assertAlmostEqual(float(o.contract_price), 0.0037675 * 1.015, places=8)
+        # the market moves; the trade's amount does not
+        spam.exchange_rate = Decimal("0.00353375")
+        spam.save()
+        o = Order.objects.get(id=o.id)
+        self.assertEqual(round(Logics.exchange_total(o, o.amount) * 100_000_000), agreed)
+        self.assertEqual(round(Logics.fiat_of(o) * 100_000_000), agreed)
+        self.assertEqual(Logics.spamcoin_sats(o), agreed)
+
     def test_market_without_rate(self):
         o = self.sat_order(None, 100_000, premium=Decimal("5"))
         self.assertIsNone(Logics.exchange_total(o, 100_000))
