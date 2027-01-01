@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useTheme } from '@mui/material';
 import {
   Tab,
   Tabs,
@@ -66,11 +67,21 @@ const OrderPageContent = (): React.JSX.Element => {
   } = useContext<UseAppStoreType>(AppContext);
   const { federation } = useContext<UseFederationStoreType>(FederationContext);
   const { garage } = useContext<UseGarageStoreType>(GarageContext);
+  const theme = useTheme();
   const { t } = useTranslation();
   const params = useParams();
 
   const doublePageWidth: number = 50;
   const maxHeight: number = (windowSize?.height - navbarHeight) * 0.85 - 3;
+  // 0.9.24: the single view (phones) is centred with its ORDER/CONTRACT tabs on top; short screens
+  // pushed the tabs up under the top bar's search and notification buttons (the search icon sat on
+  // «CONTRATO» at 390 px). Its paper is kept short enough that the tabs start below the top bar:
+  // the tabs (3.5em) plus the top bar (4em) kept free on both sides of the centred box.
+  // windowSize is in units of the theme's font size (14 px on phones), while a Paper's "em" is its
+  // own (16 px): the height goes in px so the tabs really end up below the top bar.
+  const singleMaxHeightPx: number =
+    Math.min(maxHeight, windowSize?.height - navbarHeight - 3.5 - 2 * 4) *
+    theme.typography.fontSize;
 
   const [tab, setTab] = useState<'order' | 'contract'>('contract');
   const [currentOrder, setCurrentOrder] = useState<Order | null>(null);
@@ -279,7 +290,7 @@ const OrderPageContent = (): React.JSX.Element => {
                 elevation={12}
                 style={{
                   width: `${tradeW}em`,
-                  maxHeight: `${maxHeight}em`,
+                  maxHeight: `${singleMaxHeightPx}px`,
                   overflow: 'auto',
                 }}
                 sx={tradeBoxNoOverflowSx}
