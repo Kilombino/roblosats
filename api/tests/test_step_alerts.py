@@ -275,7 +275,9 @@ class DedupAndChannels(Base):
                 patch("api.notifications.nostr_send_notification_event") as nostr, \
                 patch.object(N, "send_telegram_message") as tg, patch.object(N, "send_webhook_message") as wh:
             n.send_message(o, robot(), "t", "d", action=True)
-            nostr.delay.assert_called_once_with(robot_id=1, order_id=24, text="t", action=True)
+            # 0.9.23: the notice says how the order's BTC moves (btc_way_tag)
+            from api.notifications import btc_way_tag
+            nostr.delay.assert_called_once_with(robot_id=1, order_id=24, text=f"{btc_way_tag(o)} t".strip(), action=True)
             tg.assert_not_called()
             wh.assert_not_called()
             n.send_message(o, robot(tg=True, webhook=True, nostr=None), "x" * 300, "d")
