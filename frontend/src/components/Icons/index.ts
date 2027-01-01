@@ -32,3 +32,4 @@ export { default as FlagWithProps } from './WorldFlags';
 // Some Flags missing on react-flags
 export { default as BasqueCountryFlag } from './BasqueCountryFlag';
 export { default as CataloniaFlag } from './CataloniaFlag';
+export { default as BtcWay } from './BtcWay';

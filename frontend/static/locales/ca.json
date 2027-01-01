@@ -1346,5 +1346,7 @@
   "Do NOT accept if you have already sent the payment: you would lose it.": "NO acceptis si ja has enviat el pagament: el perdries.",
   "Accept only if you have checked that no payment arrived.": "Accepta només si has comprovat que no ha arribat cap pagament.",
   "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "Si ja has enviat el pagament, no cancel·lis: el perdries. Parleu-ne al xat o obre una disputa.",
-  "Ask only if no payment has arrived to your account.": "Demana-ho només si no ha arribat cap pagament al teu compte."
+  "Ask only if no payment has arrived to your account.": "Demana-ho només si no ha arribat cap pagament al teu compte.",
+  "BTC on-chain": "BTC on-chain",
+  "BTC over Lightning": "BTC per Lightning"
 }

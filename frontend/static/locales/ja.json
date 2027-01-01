@@ -1185,5 +1185,7 @@
   "Do NOT accept if you have already sent the payment: you would lose it.": "すでに支払いを送った場合は承認しないでください：支払いを失います。",
   "Accept only if you have checked that no payment arrived.": "支払いが届いていないことを確認した場合のみ承認してください。",
   "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "すでに支払いを送った場合はキャンセルしないでください：支払いを失います。チャットで話し合うか、紛争を開いてください。",
-  "Ask only if no payment has arrived to your account.": "口座に支払いが届いていない場合のみ依頼してください。"
+  "Ask only if no payment has arrived to your account.": "口座に支払いが届いていない場合のみ依頼してください。",
+  "BTC on-chain": "BTC オンチェーン",
+  "BTC over Lightning": "BTC（Lightning）"
 }

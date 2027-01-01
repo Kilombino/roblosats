@@ -1185,5 +1185,7 @@
   "Do NOT accept if you have already sent the payment: you would lose it.": "USIKUBALI kama tayari umetuma malipo: utayapoteza.",
   "Accept only if you have checked that no payment arrived.": "Kubali tu kama umethibitisha kuwa hakuna malipo yaliyofika.",
   "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "Kama tayari umetuma malipo, usighairi: utayapoteza. Ongeeni kwenye gumzo au fungua mgogoro.",
-  "Ask only if no payment has arrived to your account.": "Omba tu kama hakuna malipo yaliyofika kwenye akaunti yako."
+  "Ask only if no payment has arrived to your account.": "Omba tu kama hakuna malipo yaliyofika kwenye akaunti yako.",
+  "BTC on-chain": "BTC on-chain",
+  "BTC over Lightning": "BTC kupitia Lightning"
 }

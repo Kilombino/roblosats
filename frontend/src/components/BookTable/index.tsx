@@ -33,6 +33,7 @@ import { fixedPriceOf, formatOrderPrice, orderPremium, orderPrice } from '../../
 import {
   bookExchangeText,
   bookSats,
+  btcOnchain,
   formatSatRange,
   formatSats,
   formatTotal,
@@ -40,12 +41,12 @@ import {
 import { currencyLabel } from '../../utils/currencies';
 import BookControl from './BookControl';
 
-import { FlagWithProps } from '../Icons';
+import { CoinIcon, FlagWithProps } from '../Icons';
 import { PaymentStringAsIcons } from '../PaymentMethods';
 import RobotAvatar from '../RobotAvatar';
 
 // Icons
-import { Fullscreen, FullscreenExit, Link as ChainIcon, Refresh, Lan } from '@mui/icons-material';
+import { Fullscreen, FullscreenExit, Refresh, Lan } from '@mui/icons-material';
 import { AppContext, type UseAppStoreType } from '../../contexts/AppContext';
 import { FederationContext, type UseFederationStoreType } from '../../contexts/FederationContext';
 import { GarageContext, type UseGarageStoreType } from '../../contexts/GarageContext';
@@ -354,6 +355,22 @@ const BookTable = ({
     };
   }, [fav.mode]);
 
+  // 0.9.23 (Kilombino TG 20311): the BTC side on chain (gold coin) or over Lightning (gold coin
+  // with the winged bolt), in front of the amount, in every row.
+  const wayIcon = (row: PublicOrder): React.JSX.Element => {
+    const onchain = btcOnchain(row);
+    return (
+      <Tooltip title={onchain ? t('BTC on-chain') : t('BTC over Lightning')} enterTouchDelay={0}>
+        <span
+          data-testid={onchain ? 'book-way-onchain' : 'book-way-lightning'}
+          style={{ marginRight: '0.3em', display: 'inline-flex' }}
+        >
+          <CoinIcon coin='btc' lightning={!onchain} size='1.1em' />
+        </span>
+      </Tooltip>
+    );
+  };
+
   const amountObj = useCallback(() => {
     return {
       field: 'amount',
@@ -371,6 +388,7 @@ const BookTable = ({
                 onOrderClicked(params.row.id, params.row.coordinatorShortAlias ?? '');
               }}
             >
+              {wayIcon(params.row)}
               {sats.length > 1 ? formatSatRange(sats[0], sats[1]) : formatSats(sats[0])}
             </div>
           );
@@ -387,6 +405,7 @@ const BookTable = ({
                 onOrderClicked(params.row.id, params.row.coordinatorShortAlias ?? '');
               }}
             >
+              {wayIcon(params.row)}
               {total}
             </div>
           );
@@ -410,6 +429,7 @@ const BookTable = ({
               onOrderClicked(params.row.id, params.row.coordinatorShortAlias ?? '');
             }}
           >
+            {wayIcon(params.row)}
             {
               (amountToString(String(amount), params.row.has_range, minAmount, maxAmount) +
                 (fav.mode === 'swap' ? 'M Sats' : '')) as string
@@ -473,11 +493,6 @@ const BookTable = ({
             <div
               style={{ position: 'relative', top: '0.4em', display: 'flex', alignItems: 'center' }}
             >
-              {params.row.escrow_type === 1 ? (
-                <Tooltip title={t('Onchain escrow (no Lightning)')} enterTouchDelay={0}>
-                  <ChainIcon color='warning' sx={{ marginRight: '0.3em' }} />
-                </Tooltip>
-              ) : null}
               <PaymentStringAsIcons
                 othersText={t('Others')}
                 verbose={false}
@@ -526,7 +541,6 @@ const BookTable = ({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'nowrap' }}>
-              {params.row.escrow_type === 1 ? <ChainIcon color='warning' fontSize='small' /> : null}
               <PaymentStringAsIcons
                 othersText={t('Others')}
                 size={1.3 * fontSize}

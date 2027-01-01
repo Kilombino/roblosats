@@ -1185,5 +1185,7 @@
   "Do NOT accept if you have already sent the payment: you would lose it.": "NEPŘIJÍMEJ, pokud jsi už platbu odeslal: přišel bys o ni.",
   "Accept only if you have checked that no payment arrived.": "Přijmi jen tehdy, když jsi ověřil, že žádná platba nepřišla.",
   "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "Pokud jsi už platbu odeslal, nerušte: přišel bys o ni. Domluvte se v chatu nebo otevři spor.",
-  "Ask only if no payment has arrived to your account.": "Žádej jen tehdy, když na tvůj účet nepřišla žádná platba."
+  "Ask only if no payment has arrived to your account.": "Žádej jen tehdy, když na tvůj účet nepřišla žádná platba.",
+  "BTC on-chain": "BTC on-chain",
+  "BTC over Lightning": "BTC přes Lightning"
 }

@@ -1186,5 +1186,7 @@
   "Do NOT accept if you have already sent the payment: you would lose it.": "N'acceptez PAS si vous avez déjà envoyé le paiement : vous le perdriez.",
   "Accept only if you have checked that no payment arrived.": "N'acceptez que si vous avez vérifié qu'aucun paiement n'est arrivé.",
   "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "Si vous avez déjà envoyé le paiement, n'annulez pas : vous le perdriez. Parlez-en dans le chat ou ouvrez un litige.",
-  "Ask only if no payment has arrived to your account.": "Ne demandez que si aucun paiement n'est arrivé sur votre compte."
+  "Ask only if no payment has arrived to your account.": "Ne demandez que si aucun paiement n'est arrivé sur votre compte.",
+  "BTC on-chain": "BTC on-chain",
+  "BTC over Lightning": "BTC via Lightning"
 }

@@ -43,6 +43,7 @@ import ActionNeededBanner from './ActionNeededBanner';
 import { type ActionOrder } from '../../utils/actionNeeded';
 import FinalSummary, { type FinalSummaryData } from '../FinalSummary';
 import { Bolt } from '@mui/icons-material';
+import { BtcWay } from '../Icons';
 import { signCleartextMessage } from '../../pgp';
 import OnchainEscrowPrompt, { LostTakePrompt, type EscrowAction } from './Prompts/OnchainEscrow';
 import BondLeftoverBox, { hasBondLeftover } from './Prompts/BondLeftover';
@@ -140,6 +141,13 @@ export interface SubmitActionProps {
   rating?: number;
   cancel_status?: number;
 }
+
+/** 0.9.23: the order's BTC moves on chain (an onchain escrow, or a seller taking with an onchain bond). */
+const btcWayOnchain = (order: Order): boolean =>
+  isOnchainEscrow(order) ||
+  (order.status === 3 &&
+    !order.is_maker &&
+    Boolean((order as unknown as { take_onchain?: boolean }).take_onchain));
 
 const TradeBox = ({ currentOrder }: TradeBoxProps): React.JSX.Element => {
   const { garage } = useContext<UseGarageStoreType>(GarageContext);
@@ -930,6 +938,11 @@ const TradeBox = ({ currentOrder }: TradeBoxProps): React.JSX.Element => {
             variables={contract?.titleVariables}
           />
         </Grid>
+        {currentOrder ? (
+          <Grid>
+            <BtcWay onchain={btcWayOnchain(currentOrder)} />
+          </Grid>
+        ) : null}
         <Divider />
 
         <Grid sx={{ width: '100%', mt: 1 }}>

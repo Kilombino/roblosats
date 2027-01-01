@@ -133,7 +133,7 @@ const OrderDetails = ({
           ) : null}
         </span>
       ) : null;
-    return { isBuyer, btc, spam };
+    return { isBuyer, btc, spam, btcOnchain };
   }, [currentOrder, currentOrder?.status, currentOrder?.payment_method]);
 
   const amountString = useMemo(() => {
@@ -578,9 +578,12 @@ const OrderDetails = ({
               <ListItemText
                 primary={btcAmountString}
                 secondary={
-                  (currentOrder?.amount ?? 0) > 0 || currentOrder?.sats_amount
-                    ? t('Amount')
-                    : t('Amount Range')
+                  // 0.9.23 (Kilombino TG 20311): how the BTC moves, in words next to the coin
+                  `${
+                    (currentOrder?.amount ?? 0) > 0 || currentOrder?.sats_amount
+                      ? t('Amount')
+                      : t('Amount Range')
+                  } · ${coins?.btcOnchain ? t('BTC on-chain') : t('BTC over Lightning')}`
                 }
               />
               <ListItemIcon sx={{ minWidth: 56 }}>

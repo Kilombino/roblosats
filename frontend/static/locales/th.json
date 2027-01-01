@@ -1185,5 +1185,7 @@
   "Do NOT accept if you have already sent the payment: you would lose it.": "อย่ายอมรับหากคุณส่งเงินไปแล้ว: คุณจะเสียเงินนั้น",
   "Accept only if you have checked that no payment arrived.": "ยอมรับเฉพาะเมื่อคุณตรวจสอบแล้วว่าไม่มีเงินเข้ามา",
   "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "หากคุณส่งเงินไปแล้ว อย่ายกเลิก: คุณจะเสียเงินนั้น ให้คุยกันในแชทหรือเปิดข้อพิพาท",
-  "Ask only if no payment has arrived to your account.": "ขอยกเลิกเฉพาะเมื่อไม่มีเงินเข้าบัญชีของคุณ"
+  "Ask only if no payment has arrived to your account.": "ขอยกเลิกเฉพาะเมื่อไม่มีเงินเข้าบัญชีของคุณ",
+  "BTC on-chain": "BTC ออนเชน",
+  "BTC over Lightning": "BTC ผ่าน Lightning"
 }

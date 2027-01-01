@@ -1185,5 +1185,7 @@
   "Do NOT accept if you have already sent the payment: you would lose it.": "如果你已经付款，请不要接受：你会损失这笔钱。",
   "Accept only if you have checked that no payment arrived.": "只有在确认没有收到任何付款后才接受。",
   "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "如果你已经付款，请不要取消：你会损失这笔钱。请在聊天中沟通或发起争议。",
-  "Ask only if no payment has arrived to your account.": "只有在你的账户没有收到任何付款时才提出请求。"
+  "Ask only if no payment has arrived to your account.": "只有在你的账户没有收到任何付款时才提出请求。",
+  "BTC on-chain": "BTC 链上",
+  "BTC over Lightning": "BTC 通过闪电网络"
 }

@@ -1185,5 +1185,7 @@
   "Do NOT accept if you have already sent the payment: you would lose it.": "НЕ принимайте, если вы уже отправили платёж: вы его потеряете.",
   "Accept only if you have checked that no payment arrived.": "Принимайте, только если проверили, что платёж не поступал.",
   "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "Если вы уже отправили платёж, не отменяйте: вы его потеряете. Обсудите в чате или откройте спор.",
-  "Ask only if no payment has arrived to your account.": "Просите, только если на ваш счёт не поступал платёж."
+  "Ask only if no payment has arrived to your account.": "Просите, только если на ваш счёт не поступал платёж.",
+  "BTC on-chain": "BTC ончейн",
+  "BTC over Lightning": "BTC через Lightning"
 }

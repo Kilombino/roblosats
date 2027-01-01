@@ -217,3 +217,10 @@ export const orderBondSats = (order: {
       : Number(order.satoshis_now ?? 0);
   return sats > 0 ? Math.round((sats * pct) / 100) : null;
 };
+
+/**
+ * Roblosats 0.9.23 (Kilombino TG 20311): how the BTC side of an order moves: on chain (an onchain
+ * escrow, escrow_type 1 / "onchain", something upstream RoboSats does not have) or over Lightning.
+ */
+export const btcOnchain = (order: { escrow_type?: number | string | null }): boolean =>
+  order.escrow_type === 1 || order.escrow_type === 'onchain';

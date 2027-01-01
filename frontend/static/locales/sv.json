@@ -1185,5 +1185,7 @@
   "Do NOT accept if you have already sent the payment: you would lose it.": "Godkänn INTE om du redan har skickat betalningen: du skulle förlora den.",
   "Accept only if you have checked that no payment arrived.": "Godkänn bara om du har kontrollerat att ingen betalning har kommit.",
   "If you have already sent the payment, do not cancel: you would lose it. Talk in the chat or open a dispute instead.": "Om du redan har skickat betalningen, avbryt inte: du skulle förlora den. Prata i chatten eller öppna en tvist.",
-  "Ask only if no payment has arrived to your account.": "Be bara om det om ingen betalning har kommit till ditt konto."
+  "Ask only if no payment has arrived to your account.": "Be bara om det om ingen betalning har kommit till ditt konto.",
+  "BTC on-chain": "BTC on-chain",
+  "BTC over Lightning": "BTC via Lightning"
 }
