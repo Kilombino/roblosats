@@ -288,6 +288,14 @@ class Order {
       this.amount = num(a.exchange_amount);
       this.min_amount = num(a.exchange_min_amount) ?? 0;
       this.max_amount = num(a.exchange_max_amount) ?? 0;
+      // 0.9.23 (Kilobot order 75): a Spamcoin "丰 sat" order's Spamsats are fixed when the taker's
+      // bond locks (spamcoin_sats). Coordinators up to 0.9.22 never saved the price of that
+      // moment and sent exchange_amount at the market price of each read: the seller was asked for
+      // one amount and later to confirm another. What was agreed wins.
+      const agreed = Number(a.spamcoin_sats ?? 0);
+      if (Number(a.currency) === 1000 && agreed > 0 && Number(a.status ?? 0) >= 6) {
+        this.amount = agreed / 100_000_000;
+      }
     }
     return this;
   };
